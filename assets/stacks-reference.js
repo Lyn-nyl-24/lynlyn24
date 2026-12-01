@@ -29,7 +29,7 @@ function showMore() {
     link.append(make('code',row.tag));
     const text = make('div','');
     text.append(make('span',row.name,'stacks-name'),make('p',row.kind + ' · ' + row.chapterName +
-      (row.reviewed ? ' · direct catalogue record' : row.linked ? ' · catalogue citation' : ''),'property-context'));
+      (row.reviewed ? ' · direct property mapping' : row.linked ? ' · catalogue citation' : ''),'property-context'));
     item.append(link,text);
     matches.append(item);
   }

@@ -16,6 +16,9 @@ if (['algebras','topologies'].includes(initial.get('discipline'))) discipline.va
 if (['one','multiple','checked'].includes(initial.get('evidence'))) evidence.value = initial.get('evidence');
 const filterPanel = search.closest('.property-filters');
 const resultCount = byId('database-results');
+const statementMatch = byId('database-statement-match');
+const statementPage = statementMatch.href;
+const formalTags = new Set(data.formalTags.match(/.{4}/g));
 const clearFilters = byId('database-clear');
 const clusters = [...document.querySelectorAll('.property-cluster')];
 const sections = [...document.querySelectorAll('.property-group')];
@@ -51,6 +54,12 @@ function filter() {
   for (const cluster of clusters) cluster.hidden = !cluster.querySelector('[data-record]:not([hidden])');
   for (const section of sections) section.hidden = !section.querySelector('.property-cluster:not([hidden])');
   resultCount.textContent = visible === 0 ? 'No matching records.' : visible + ' matching records';
+  const raw = search.value.trim();
+  const formal = /^(?:(?:stacks|direct)[:\s]+|s-)?([a-z0-9]{4})$/i.exec(raw)?.[1].toUpperCase();
+  const exact = formalTags.has(formal);
+  statementMatch.hidden = !raw;
+  statementMatch.href = statementPage + (exact ? '#S-' + formal : '?q=' + encodeURIComponent(raw));
+  statementMatch.textContent = exact ? 'Open statement S-' + formal + ' and its source graph' : 'Search the full statement graph';
   clearFilters.hidden = !(search.value || kind.value || topic.value || role.value || discipline.value || evidence.value);
 }
 function revealHash() {

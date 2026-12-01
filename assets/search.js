@@ -20,8 +20,9 @@ export function prepareSearch({ pages, records, terms }) {
   function addStacks(chapters) {
     for (const [key, chapter, rows] of chapters) {
       for (const [tag, kind, name, label, section] of rows) {
+        const formal = ['definition','lemma','theorem','proposition'].includes(kind);
         indexed.push(indexItem({ kind: 'Stacks', title: name, context: chapter,
-          ids: [tag], keywords: ['tag', kind, label, section].join(' '),
+          ids: formal ? ['S-' + tag,tag] : [tag], keywords: ['tag', kind, label, section].join(' '),
           url: 'topologies/database/stacks/' + key + '/#tag-' + tag }));
       }
     }
@@ -41,7 +42,10 @@ export function prepareSearch({ pages, records, terms }) {
         groups.length && groups.every(group => group.some(term => title.includes(term))) ? 1 : 0;
       matches.push({ item, score });
     }
-    return matches.sort((a, b) => b.score - a.score).map(match => match.item);
+    return matches.sort((a, b) => b.score - a.score).map(({item}) => {
+      const formalId = item.kind === 'Stacks' && item.ids.length === 2 && item.ids[0];
+      return formalId && fold(formalId) === phrase ? {...item,url:'topologies/database/statements/#' + formalId} : item;
+    });
   }
   return { search, addStacks };
 }
