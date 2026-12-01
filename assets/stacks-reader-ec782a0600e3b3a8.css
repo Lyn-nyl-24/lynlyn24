@@ -1,0 +1,48 @@
+.stacks-reading .article-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1rem;
+}
+.stacks-reading .article-header h1 { margin: 0; }
+.stacks-edition { color: var(--muted); font: .85rem/1.5 var(--sans); margin: .6rem 0 0; }
+.stacks-reading-tools, .stacks-reading-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .5rem 1.1rem;
+  font: .88rem/1.5 var(--sans);
+}
+.stacks-reading-tools button {
+  min-height: 2.75rem;
+  padding: .45rem 1rem;
+  font: 700 .95rem var(--sans);
+  color: var(--paper);
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  cursor: pointer;
+}
+.stacks-reading-status { flex-basis: 100%; margin: 0; font: .88rem var(--sans); }
+.stacks-reading-status:empty { position: absolute; }
+.stacks-reading .note-body { margin-block-start: 2rem; }
+.stacks-reading-trail { color: var(--muted); font: .82rem/1.5 var(--sans); }
+.stacks-reading-trail a { color: inherit; }
+.stacks-reading .note-body h2 { margin-block: .4rem; overflow-wrap: anywhere; }
+.stacks-reading [data-passage] { min-inline-size: 0; margin-block-start: 1.65rem; }
+.stacks-reading [class^="env-"] { overflow-wrap: break-word; }
+.stacks-reading .env-proof { border-block-start: 1px solid var(--soft-line); margin-block-start: 1.4rem; }
+.stacks-reading .environment-identifier { font-weight: bold; }
+.stacks-reading .equation, .stacks-reading .display-math { min-inline-size: 0; }
+.stacks-reading .display-math { text-align: center; }
+.stacks-reading li[data-marker]::marker { content: attr(data-marker) " "; }
+.stacks-reading .katex:has(math[display="block"]) { display: block; }
+.stacks-reading .equation-label { font-variant-numeric: tabular-nums; }
+.stacks-reading .qed { white-space: nowrap; }
+:root[data-theme="dark"] .stacks-reading [data-passage] svg { filter: invert(1); }
+@media print {
+  .stacks-reading-tools, .stacks-reading-status { display: none; }
+  :root[data-theme="dark"] .stacks-reading [data-passage] svg { filter: none; }
+}

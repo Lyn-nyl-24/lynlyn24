@@ -461,9 +461,28 @@ article.reading > :is(.prose, .backlinks, .reader-navigation) { inline-size: var
 .prose h2 { margin: 2.15rem 0 .72rem; font-size: clamp(1.35rem, 1.1rem + .55vw, 1.7rem); }
 .note-body h2 { text-align: center; font-family: "Latin Modern Roman Caps", var(--serif); font-weight: 400; }
 .prose code { font: .9em var(--mono); padding: .15em .3em; background: var(--tint); }
-.prose pre, .display-math { max-width: 100%; overflow: auto; padding: .35rem .2rem; }
-.display-math { overflow-y: hidden; padding: .55rem 0; }
-.prose pre { background: var(--tint); padding: .9rem; }
+.display-math { min-inline-size: 0; max-inline-size: 100%; padding: .55rem 0; }
+.math-fit-original {
+  position: absolute !important;
+  inline-size: 1px !important;
+  block-size: 1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.math-fit-lines {
+  display: inline-grid;
+  max-inline-size: 100%;
+  grid-template-columns: minmax(0,1fr);
+  justify-items: start;
+  row-gap: .15em;
+  vertical-align: middle;
+}
+.math-fit-lines > math { display: block math; width: max-content; max-inline-size: none; margin: 0; }
+.math-fit-measure { inline-size: max-content !important; max-inline-size: none !important; }
+.prose pre { max-width: 100%; overflow: auto; background: var(--tint); padding: .9rem; }
 .prose pre code { padding: 0; }
 .math-block {
   margin-block: 1.5rem;

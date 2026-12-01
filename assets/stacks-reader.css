@@ -31,11 +31,11 @@
 .stacks-reading-trail { color: var(--muted); font: .82rem/1.5 var(--sans); }
 .stacks-reading-trail a { color: inherit; }
 .stacks-reading .note-body h2 { margin-block: .4rem; overflow-wrap: anywhere; }
-.stacks-reading [data-passage] { margin-block-start: 1.65rem; overflow-x: auto; }
+.stacks-reading [data-passage] { min-inline-size: 0; margin-block-start: 1.65rem; }
 .stacks-reading [class^="env-"] { overflow-wrap: break-word; }
 .stacks-reading .env-proof { border-block-start: 1px solid var(--soft-line); margin-block-start: 1.4rem; }
 .stacks-reading .environment-identifier { font-weight: bold; }
-.stacks-reading .equation, .stacks-reading .display-math { overflow-x: auto; }
+.stacks-reading .equation, .stacks-reading .display-math { min-inline-size: 0; }
 .stacks-reading .display-math { text-align: center; }
 .stacks-reading li[data-marker]::marker { content: attr(data-marker) " "; }
 .stacks-reading .katex:has(math[display="block"]) { display: block; }

@@ -254,9 +254,9 @@
 .atlas-evidence li { padding-block: .16rem; font-size: .86rem; line-height: 1.5; overflow-wrap: anywhere; }
 .atlas-evidence small { display: inline-block; color: var(--muted); margin-inline-start: .3rem; }
 .atlas-workspace .stacks-row-links { line-height: 1.65; }
-.pi-display-math { display: block; max-inline-size: 100%; overflow-x: auto; }
+.pi-display-math { display: block; min-inline-size: 0; max-inline-size: 100%; }
 .atlas-workspace :is(.property-record-body,.algebra-definition,.algebra-card,.topo-passport,.atlas-panel)
-  :is(p,dd,li):has(math) { max-inline-size: 100%; overflow-x: auto; }
+  :is(p,dd,li):has(math) { min-inline-size: 0; max-inline-size: 100%; }
 .pi-source-text { overflow-wrap: anywhere; }
 .pi-source-text :is(li,p,blockquote) { max-inline-size: 100%; }
 .atlas-workspace .atlas-hero h1 { overflow-wrap: anywhere; }
@@ -329,9 +329,9 @@
 .formal-passage p { margin: .55rem 0; }
 .formal-passage :is(ol,ul) { padding-inline-start: 1.65rem; }
 .formal-passage li { margin-block: .25rem; }
-.formal-passage .formal-display { display: block; margin: .75rem 0; text-align: center; overflow-x: auto; }
+.formal-passage .formal-display { display: block; min-inline-size: 0; margin: .75rem 0; text-align: center; }
 .formal-passage math { font-family: "Euler Math",math; }
-.formal-passage .formal-inline-math { display: inline-block; max-inline-size: 100%; vertical-align: -.23em; padding-block: .13em; overflow-x: auto; overflow-y: hidden; }
+.formal-passage .formal-inline-math { display: inline; }
 .formal-passage .formal-literal { font-size: .84em; white-space: pre-wrap; overflow-wrap: anywhere; }
 .formal-disclosure { border-block-start: 1px solid var(--soft-line); padding-block: .55rem; }
 .formal-source pre { padding: .6rem .75rem; border-inline-start: 2px solid var(--soft-line); background: var(--atlas-surface,var(--paper)); white-space: pre-wrap; overflow-wrap: anywhere; font: .84rem/1.5 var(--mono,monospace); }
