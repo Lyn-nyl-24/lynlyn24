@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; script-src &#39;self&#39;; style-src &#39;self&#39;; img-src &#39;self&#39;; font-src &#39;self&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;; connect-src https://api.github.com/repos/Lyn-nyl-24/notebook/">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Writing desk — Lynlyn24</title>
+  <meta name="description" content="Edit mathematical notes and save Markdown to GitHub.">
+  <link rel="stylesheet" href="../assets/site-c0b6bffc24dcfb8e.css">
+  <link rel="stylesheet" href="../assets/writing-43e317aa2ae5562f.css">
+  <link rel="canonical" href="https://lyn-nyl-24.github.io/lynlyn24/write/">
+  <meta name="robots" content="noindex">
+
+
+  <link rel="alternate" type="application/atom+xml" title="Lynlyn24" href="../feed.xml">
+  <link rel="alternate" type="application/rss+xml" title="Lynlyn24 — Audio" href="../podcast.xml">
+
+  <script defer src="../assets/site-3e2ad06aa76c0806.js"></script>
+  <script defer src="../assets/writing-preview-6ea0ac0847cef796.js"></script>
+  <script type="module" src="../assets/writing-b522cce5556c4209.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="wordmark" href="../" aria-label="Lynlyn24"><span class="brand-initial">𝕃</span>ynlyn24</a>
+    <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-navigation" aria-label="Open menu" hidden>≡</button>
+    <nav id="site-navigation" class="site-nav" aria-label="Main navigation"><a href="../">INDEX</a><a href="../books/">BOOKS</a><a href="../notes/">NOTES</a><a href="../topologies/">TOPOLOGIES</a><a href="../algebras/">ALGEBRAS</a><a href="../stacks/">STACKS PROJECT</a><a href="../about/">ABOUT</a></nav>
+    <div class="header-tools">
+      <a href="../search/">Search</a>
+      <button class="theme-button" type="button" aria-label="Dark theme" aria-pressed="false" hidden><span aria-hidden="true">☾</span></button>
+    </div>
+  </header>
+  <main id="main" tabindex="-1"><article class="writing-desk" id="writing-desk">
+    <header class="writing-heading"><div><h1>Writing desk</h1><p>Write a note in Markdown and save a draft to the private notebook.</p></div>
+      <a href="https://github.dev/Lyn-nyl-24/notebook" rel="noreferrer">Open github.dev ↗</a></header>
+    <noscript><p>Enable JavaScript to use the writing desk, or open the source repository in github.dev.</p></noscript>
+    <details class="writing-connect" id="connection"><summary>Connect to GitHub</summary>
+      <p>Use a fine-grained token for <strong>Lyn-nyl-24/notebook</strong> with Contents read and write access. The token stays in this tab until you disconnect or reload.</p>
+      <div class="writing-actions"><label>Access token <input id="token" type="password" autocomplete="off" spellcheck="false"></label>
+      <button id="connect" type="button">Connect</button><button id="disconnect" type="button" hidden>Disconnect</button>
+      <a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens" rel="noreferrer">Token settings guide ↗</a></div>
+    </details>
+    <div class="writing-actions writing-library"><label>Source note <select id="note-picker" disabled><option>Connect to open a note</option></select></label>
+      <button type="button" id="open-note" disabled>Open note</button><button id="new-note" type="button">New note</button></div>
+    <div class="writing-meta"><label>Title <input id="writing-title" autocomplete="off"></label>
+      <label>Topic <select id="writing-topic" disabled><option value="">Choose after connecting</option></select></label>
+      <label class="writing-summary">Summary <input id="writing-summary" autocomplete="off"></label></div>
+    <div class="writing-toolbar" role="group" aria-label="Insert into Markdown">
+      <label class="visually-hidden" for="insert-type">Block or inline format</label>
+      <select id="insert-type"><option value="heading">Heading</option><option value="bold">Bold</option><option value="quote">Quotation</option>
+      <option value="list">List</option><option value="inline">Inline math</option><option value="display">Display math</option>
+      <option value="definition">Definition</option><option value="theorem">Theorem</option><option value="proof">Proof</option></select>
+      <button type="button" id="insert">Insert at cursor</button>
+      <label class="writing-preview-switch"><input type="checkbox" id="show-preview" checked> Show preview</label></div>
+    <div class="writing-columns"><section class="writing-source"><h2><label for="writing-body">Markdown</label></h2>
+      <textarea id="writing-body" spellcheck="false" autocapitalize="off" aria-describedby="body-help" placeholder="Start writing…"></textarea>
+      <p id="body-help">Use $…$ for inline math, $$…$$ for display math and ## for sections.</p></section>
+      <section id="writing-preview-panel"><h2>Preview</h2><div id="writing-preview" class="prose note-body"></div>
+      <p class="writing-preview-note">The full site build resolves permanent references and book figures.</p></section></div>
+    <details class="writing-outline"><summary>Document outline</summary><nav aria-label="Document outline" id="writing-outline"></nav></details>
+    <div class="writing-actions writing-save"><button type="button" id="save-draft">Save to GitHub</button>
+      <button type="button" id="download-md">Download Markdown</button><a id="review-draft" hidden rel="noreferrer">Review changes on GitHub ↗</a></div>
+    <label class="writing-recovery"><input type="checkbox" id="recover-tab"> Keep a recovery copy in this tab on reload</label>
+    <p id="writing-status" role="status" aria-live="polite">Writing in this tab. Connect to GitHub to save a draft.</p>
+    <p class="writing-publication">Saving writes to a private draft branch. Review and merge it on GitHub, then build the merged source locally for Pages.</p>
+    <p class="writing-credits"><a href="licenses.txt">Editor software licenses</a></p>
+  </article></main>
+  <footer class="site-footer">
+    <a class="footer-name" href="../" aria-label="Lynlyn24"><span class="brand-initial">𝕃</span>ynlyn24</a>
+    <a href="../about/">About and privacy</a>
+    <a href="../contact/">Contact</a>
+    <a href="../license/">License and citation</a>
+    <a href="../feed.xml">Feed</a>
+    <a href="../audio/">Audio</a>
+    <a href="./">Editor</a>
+  </footer>
+</body>
+</html>
