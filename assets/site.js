@@ -66,67 +66,59 @@
     try { localStorage.setItem(storageKey, root.dataset.theme); } catch { /* Keep the in-page setting. */ }
   });
 
-  const sortButton = document.querySelector('[data-title-sort]');
-  if (sortButton) {
-    const list = document.getElementById(sortButton.getAttribute('aria-controls'));
-    const entries = Array.from(list.children, element => ({ element, title: element.querySelector('.note-title') }));
-    const status = document.querySelector('[data-title-status]');
-    const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
-    let ascending = false;
-    sortButton.hidden = false;
-    document.querySelector('[data-title-label]').hidden = true;
-    sortButton.addEventListener('click', () => {
-      ascending = !ascending;
-      const direction = ascending ? 1 : -1;
-      const { compare } = collator;
-      const sorted = entries.toSorted((a, b) => direction * compare(a.title.textContent, b.title.textContent));
-      list.append(...sorted.map(entry => entry.element));
-      sortButton.firstElementChild.textContent = ascending ? '↑' : '↓';
-      sortButton.setAttribute('aria-label', 'Sort titles ' + (ascending ? 'Z to A' : 'A to Z'));
-      status.textContent = 'Titles sorted ' + (ascending ? 'A to Z.' : 'Z to A.');
+  const citationButton = document.querySelector('[data-copy-citation]');
+  if (citationButton && navigator.clipboard?.writeText) {
+    citationButton.hidden = false;
+    citationButton.addEventListener('click', async () => {
+      const citation = citationButton.closest('.note-citation');
+      const status = citation.querySelector('[role="status"]');
+      try {
+        await navigator.clipboard.writeText(citation.querySelector('code').textContent);
+        status.textContent = 'BibTeX copied.';
+      } catch {
+        status.textContent = 'Select the BibTeX text above to copy it.';
+      }
     });
-    const dateSort = document.querySelector('[data-date-sort]');
-    if (dateSort) {
-      let newestFirst = false;
-      dateSort.hidden = false;
-      document.querySelector('[data-date-label]').hidden = true;
-      dateSort.addEventListener('click', () => {
-        newestFirst = !newestFirst;
-        const direction = newestFirst ? -1 : 1;
-        const { compare } = collator;
-        const sorted = entries.toSorted((a, b) => {
-          const first = a.element.dataset.published;
-          const second = b.element.dataset.published;
-          if (!first || !second) return Number(Boolean(second)) - Number(Boolean(first));
-          return direction * first.localeCompare(second) || compare(a.title.textContent, b.title.textContent);
-        });
-        list.append(...sorted.map(entry => entry.element));
-        sortButton.firstElementChild.textContent = '↑↓';
-        dateSort.firstElementChild.textContent = newestFirst ? '↓' : '↑';
-        status.textContent = newestFirst ? 'Publication date, newest first.' : 'Publication date, oldest first.';
-      });
-      sortButton.addEventListener('click', () => { dateSort.firstElementChild.textContent = '↑↓'; });
-    }
   }
 
-  const query = document.querySelector('#query');
-  if (!query) return;
-  query.parentElement.hidden = false;
-  const status = document.querySelector('#search-status');
-  const normalize = text => text.normalize('NFKC').toLowerCase();
-  const entries = Array.from(document.querySelectorAll('[data-search]'), element => ({
-    element, text: normalize(element.dataset.search),
+  const titleSort = document.querySelector('[data-title-sort]');
+  if (!titleSort) return;
+  const dateSort = document.querySelector('[data-date-sort]');
+  const list = document.getElementById(titleSort.getAttribute('aria-controls'));
+  const status = document.querySelector('[data-title-status]');
+  const entries = Array.from(list.children, element => ({
+    element, title: element.querySelector('.note-title').textContent, date: element.dataset.published,
   }));
-  function filter() {
-    const terms = normalize(query.value).trim().split(/\s+/u).filter(Boolean);
-    let count = 0;
-    for (const entry of entries) {
-      const matches = terms.every(term => entry.text.includes(term));
-      entry.element.hidden = !matches;
-      if (matches) count += 1;
+  const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+  let active;
+  let direction;
+  function sort(field) {
+    direction = active === field ? -direction : field === 'title' ? 1 : -1;
+    active = field;
+    entries.sort((a, b) => {
+      const byTitle = collator.compare(a.title, b.title);
+      if (field === 'title') return direction * byTitle;
+      if (a.date && b.date) return direction * a.date.localeCompare(b.date) || byTitle;
+      return Number(Boolean(b.date)) - Number(Boolean(a.date)) || byTitle;
+    });
+    list.append(...entries.map(entry => entry.element));
+    titleSort.firstElementChild.textContent = field === 'date' ? '↑↓' : direction === 1 ? '↑' : '↓';
+    titleSort.setAttribute('aria-label', 'Sort titles ' + (field === 'title' && direction === 1 ? 'Z to A' : 'A to Z'));
+    if (dateSort) {
+      dateSort.firstElementChild.textContent = field === 'title' ? '↑↓' : direction === 1 ? '↑' : '↓';
+      dateSort.setAttribute('aria-label', 'Sort by publication date, ' + (field === 'date' && direction === -1 ? 'oldest first' : 'newest first'));
     }
-    status.textContent = count ? count + (count === 1 ? ' note' : ' notes') : 'No matching notes.';
+    status.textContent = field === 'title' ? 'Titles sorted ' + (direction === 1 ? 'A to Z.' : 'Z to A.') :
+      'Publication date, ' + (direction === 1 ? 'oldest first.' : 'newest first.');
   }
-  query.addEventListener('input', filter);
-  filter();
+  titleSort.hidden = false;
+  document.querySelector('[data-title-label]').hidden = true;
+  titleSort.addEventListener('click', () => sort('title'));
+  if (dateSort) {
+    dateSort.hidden = false;
+    dateSort.setAttribute('aria-label', 'Sort by publication date, newest first');
+    document.querySelector('[data-date-label]').hidden = true;
+    dateSort.addEventListener('click', () => sort('date'));
+  }
+
 })();
