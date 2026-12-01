@@ -1,0 +1,67 @@
+name: Refresh Stacks reader
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: stacks-reader-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.repository == 'Lyn-nyl-24/lynlyn24' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/stacks-reader
+            stacks
+            assets/stacks-reader
+      - name: Prepare the public inputs and pinned renderer
+        run: |
+          set -euo pipefail
+          docker build -t stacks-reader .github/stacks-reader
+          git clone -q --depth=1 https://github.com/stacks/stacks-project.git "$RUNNER_TEMP/upstream"
+          git clone -q --depth=1 --single-branch -b stacks-reader-data https://github.com/Lyn-nyl-24/lynlyn24.git "$RUNNER_TEMP/release"
+          mkdir "$RUNNER_TEMP/edition" "$RUNNER_TEMP/input"
+          git -C "$RUNNER_TEMP/release" archive HEAD | tar -x -C "$RUNNER_TEMP/edition"
+          python3 - <<'PY'
+          import hashlib, pathlib, re, shutil, os
+          root = pathlib.Path.cwd()
+          page = (root/'stacks/index.html').read_text()
+          matches = re.findall(r'data-index="\.\./assets/stacks-reader/(catalog-([a-f0-9]{16})\.json)"', page)
+          if len(matches) != 1: raise ValueError('Expected one archive index')
+          name, digest = matches[0]
+          source = root/'assets/stacks-reader'/name
+          if hashlib.sha256(source.read_bytes()).hexdigest()[:16] != digest: raise ValueError('Archive digest mismatch')
+          shutil.copyfile(source, pathlib.Path(os.environ['RUNNER_TEMP'])/'archive.json')
+          PY
+      - name: Read official structures and verify each rendered entry
+        run: |
+          set -euo pipefail
+          opts=(--rm --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp:rw,exec,nosuid,size=1g -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1)
+          docker run "${opts[@]}" --network none stacks-reader python3 stacks-sync.test.py
+          docker run "${opts[@]}" -v "$RUNNER_TEMP/upstream:/upstream:ro" -v "$RUNNER_TEMP/edition:/edition:ro" -v "$RUNNER_TEMP/archive.json:/archive.json:ro" -v "$RUNNER_TEMP/input:/input:rw" stacks-reader python3 stacks-sync.py /upstream /edition /input --archive /archive.json
+          docker run "${opts[@]}" --network none -v "$RUNNER_TEMP/edition:/edition:rw" -v "$RUNNER_TEMP/input:/input:ro" -v "$GITHUB_WORKSPACE/stacks/license.txt:/license.txt:ro" stacks-reader node stacks-sync-render.mjs /input /edition /license.txt
+      - name: Advance the verified edition on the public data branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/release"
+          python3 "$GITHUB_WORKSPACE/.github/stacks-reader/promote.py" "$RUNNER_TEMP/edition" .
+          git config user.name 'Stacks reader'
+          git config user.email '354969342+Lyn-nyl-24@users.noreply.github.com'
+          git add -- LICENSE.txt catalog.json state.json observed.json entries
+          if git diff --cached --quiet; then echo "The current edition is complete."; exit 0; fi
+          git commit -qm 'Refresh verified Stacks entries'
+          printf '{"version":1,"commit":"%s"}\n' "$(git rev-parse HEAD)" > latest.json
+          git add -- latest.json
+          git commit -qm 'Advance the verified Stacks edition'
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/stacks-reader-data
