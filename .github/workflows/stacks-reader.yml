@@ -47,8 +47,8 @@ jobs:
           set -euo pipefail
           opts=(--rm --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp:rw,exec,nosuid,size=1g -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1)
           docker run "${opts[@]}" --network none stacks-reader python3 stacks-sync.test.py
-          docker run "${opts[@]}" -v "$RUNNER_TEMP/upstream:/upstream:ro" -v "$RUNNER_TEMP/edition:/edition:ro" -v "$RUNNER_TEMP/archive.json:/archive.json:ro" -v "$RUNNER_TEMP/input:/input:rw" stacks-reader python3 stacks-sync.py /upstream /edition /input --archive /archive.json
-          docker run "${opts[@]}" --network none -v "$RUNNER_TEMP/edition:/edition:rw" -v "$RUNNER_TEMP/input:/input:ro" -v "$GITHUB_WORKSPACE/stacks/license.txt:/license.txt:ro" stacks-reader node stacks-sync-render.mjs /input /edition /license.txt
+          docker run "${opts[@]}" -v "$RUNNER_TEMP/upstream:/upstream:ro" -v "$RUNNER_TEMP/edition:/edition:ro" -v "$RUNNER_TEMP/archive.json:/archive.json:ro" -v "$RUNNER_TEMP/input:/input:rw" stacks-reader python3 stacks-sync.py /upstream /edition /input/batch --archive /archive.json
+          docker run "${opts[@]}" --network none -v "$RUNNER_TEMP/edition:/edition:rw" -v "$RUNNER_TEMP/input:/input:ro" -v "$GITHUB_WORKSPACE/stacks/license.txt:/license.txt:ro" stacks-reader node stacks-sync-render.mjs /input/batch /edition /license.txt
       - name: Advance the verified edition on the public data branch
         env:
           GH_TOKEN: ${{ github.token }}
