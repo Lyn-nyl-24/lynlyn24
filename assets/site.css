@@ -597,7 +597,7 @@ article.reading > :is(.prose, .backlinks, .reader-navigation) { inline-size: var
 .literature-list p { margin-block: .25rem 0; }
 .literature-list .citation { color: var(--muted); font-size: .9em; }
 
-@media (max-width: 700px) {
+@media (max-width: 850px) {
   .site-header { flex-wrap: wrap; gap: 0 .5rem; }
   .site-nav { order: 3; flex-basis: 100%; flex-wrap: wrap; padding-block-end: .4rem; }
   .site-header[data-enhanced] .site-nav { display: none; }
