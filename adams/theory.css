@@ -1,6 +1,4 @@
-#atlas .ax-bar .ax-spectrum {display:inline-flex;flex:none;align-items:baseline;gap:.12em;min-width:max-content;white-space:nowrap}
-#atlas .ax-bar .ax-spectrum>span {display:inline-flex;min-width:max-content}
-#atlas .ax-bar .ax-spectrum>span:last-child {margin-inline-start:.25em}
+#atlas .ax-bar .ax-spectrum {display:block;flex:none;width:8.25rem;min-width:8.25rem;white-space:nowrap}
 #atlas .ax-bar .ax-spectrum math {width:max-content;max-width:100%}
 #atlas[data-theory] .ax-controls {display:flex;flex-wrap:wrap;align-items:center}
 #atlas[data-theory] .ax-controls .ax-pages {min-height:3rem;padding:.35rem .85rem}
