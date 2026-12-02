@@ -1,0 +1,68 @@
+#atlas .ax-bar .ax-spectrum {display:inline-flex;flex:none;align-items:baseline;gap:.12em;min-width:max-content;white-space:nowrap}
+#atlas .ax-bar .ax-spectrum>span {display:inline-flex;min-width:max-content}
+#atlas .ax-bar .ax-spectrum>span:last-child {margin-inline-start:.25em}
+#atlas .ax-bar .ax-spectrum math {width:max-content;max-width:100%}
+#atlas[data-theory] .ax-controls {display:flex;flex-wrap:wrap;align-items:center}
+#atlas[data-theory] .ax-controls .ax-pages {min-height:3rem;padding:.35rem .85rem}
+#atlas[data-theory] .ax-controls .ax-pages + .ax-pages {position:relative}
+#atlas[data-theory] .ax-controls .ax-pages + .ax-pages::before {
+  content:"";position:absolute;left:0;height:1.45rem;width:1px;background:var(--ax-rule)
+}
+#atlas .ax-theory-workbench {display:grid;grid-template-columns:minmax(0,1.8fr) minmax(18rem,1fr);gap:.85rem;margin-bottom:2rem}
+#atlas .ax-theory-workbench .ax-chart,#atlas .ax-theory-inspector {
+  min-width:0;background:var(--ax-surface);border:1px solid var(--ax-faint);border-radius:1rem;
+  box-shadow:var(--ax-shadow);overflow:clip
+}
+#atlas .ax-theory-workbench .ax-chart {display:flex;flex-direction:column}
+#atlas .ax-theory-workbench .ax-chart-head,#atlas .ax-theory-inspector>header {
+  min-height:3.3rem;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;
+  padding:.65rem 1.15rem;border-bottom:1px solid var(--ax-faint)
+}
+#atlas .ax-theory-inspector h2 {margin:0;font:400 1.5rem/1.2 var(--serif);letter-spacing:-.035em}
+#atlas .ax-theory-inspector>header span,#atlas .ax-theory-degree {color:var(--muted);font-size:.85rem}
+#atlas #theory-plot {flex:1;display:flex;align-items:center;padding:clamp(.4rem,2vw,2rem)}
+#atlas .ax-theory-grid {width:100%;table-layout:fixed;border-collapse:collapse;margin:0;font-variant-numeric:tabular-nums}
+#atlas .ax-theory-grid th,#atlas .ax-theory-grid td {height:clamp(3.1rem,6.5vh,4.8rem);padding:0;text-align:center;border:0;color:var(--ink)}
+#atlas .ax-theory-grid th {color:var(--muted);font:500 .8rem var(--ax-ui)}
+#atlas .ax-theory-grid thead th {height:2.6rem}
+#atlas .ax-theory-grid th:first-child {width:2.5rem}
+#atlas .ax-theory-grid td {border:1px solid var(--ax-faint)}
+#atlas .ax-theory-grid .ax-theory-outside {background:var(--ax-wash);color:var(--muted);font-size:.75rem}
+#atlas .ax-theory-grid button {
+  display:block;width:100%;height:100%;margin:0;border:2px solid transparent;border-radius:0;background:transparent;
+  font:500 .95rem/1 var(--ax-ui);letter-spacing:.04em;color:var(--ink);box-sizing:border-box
+}
+#atlas .ax-theory-grid button[data-kind=zero] {color:var(--muted);font-size:1.25rem}
+#atlas .ax-theory-grid button[data-kind=multiple] {font-size:.71rem;letter-spacing:-.11em}
+#atlas .ax-theory-grid button:hover {background:var(--ax-wash)}
+#atlas .ax-theory-grid button[aria-pressed=true] {
+  background:var(--ax-selected);color:var(--accent);border-color:var(--accent);border-radius:.55rem
+}
+#atlas .ax-theory-legend {
+  display:flex;gap:.5rem 1.25rem;flex-wrap:wrap;margin:0;padding:.75rem 1.15rem;
+  color:var(--muted);font:500 .76rem/1.4 var(--ax-ui);border-top:1px solid var(--ax-faint)
+}
+#atlas .ax-theory-inspector .ax-theory-equation {padding:1.2rem .9rem .6rem;color:var(--accent);font-size:1.45rem}
+#atlas .ax-theory-degree {text-align:center;padding:.15rem .8rem .95rem}
+#atlas .ax-theory-proof {padding:0 1.2rem 1rem;font:400 .95rem/1.55 var(--ax-ui);overflow-wrap:anywhere}
+#atlas .ax-theory-proof p {margin:.65rem 0}
+#atlas .ax-theory-proof .ax-theory-compare {padding-top:.6rem;border-top:1px solid var(--ax-faint)}
+#atlas .ax-theory-compare a {color:var(--accent);text-underline-offset:.2em}
+#atlas .ax-theory-reduce {display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .5rem;margin-top:1rem;padding-top:.8rem;border-top:1px solid var(--ax-faint)}
+#atlas .ax-theory-reduce label {width:100%;font-size:.82rem;font-weight:550}
+#atlas .ax-theory-reduce input {width:6.7rem;background:var(--ax-raised);border:1px solid var(--ax-rule);border-radius:.45rem;padding:.4rem .6rem}
+#atlas .ax-theory-reduce button {background:var(--accent);color:var(--paper);border:1px solid var(--accent);border-radius:.48rem;padding:.4rem .68rem;font-size:.85rem}
+#atlas .ax-theory-reduce output {display:block;width:100%;line-height:1.8}
+#atlas .ax-theory-reduce output span {display:inline-block}
+@media(max-width:780px) {
+  #atlas .ax-theory-workbench {grid-template-columns:minmax(0,1fr);gap:.7rem}
+  #atlas .ax-theory-workbench .ax-chart {height:auto;min-height:0}
+  #atlas .ax-theory-grid th:first-child {width:1.8rem}
+  #atlas .ax-theory-grid td {height:clamp(2.2rem,8vw,3rem)}
+}
+@media(max-width:540px) {
+  #atlas[data-theory] .ax-pages .ax-tabs {display:flex;flex:0 1 auto}
+  #atlas[data-theory] .ax-tabs button {min-width:1.85rem;min-height:1.95rem}
+  #atlas[data-theory] .ax-controls .ax-pages {padding:.25rem .5rem;gap:.35rem}
+  #atlas .ax-theory-legend {padding:.65rem .8rem;gap:.3rem .8rem}
+}

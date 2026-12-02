@@ -1,7 +1,8 @@
-"""Rebuild the S^0 atlas from Lin–Wang–Xu v126.3.cw49, CC BY 4.0.
+"""Rebuild an Adams atlas from Lin–Wang–Xu v126.3.cw49, CC BY 4.0.
 
 Download https://zenodo.org/records/14875701/files/kervaire_csv.rar then run
-  python import-adams-sphere.py kervaire_csv.rar adams-sphere.json
+  python import-sphere.py kervaire_csv.rar sphere.json
+  python import-sphere.py kervaire_csv.rar cofibers/Ceta.js --spectrum Ceta
 Use Python 3.10+ and a RAR-capable bsdtar (tar.exe on current Windows).
 """
 import argparse
@@ -24,6 +25,9 @@ HASHES = {
 MAX_T = 261  # Table 1, S0. Table 11 guarantees complete d2 through t=176.
 MAX_STEM = 126
 LAST_PAGE = 13
+COFIBERS = ("C2", "Ceta", "Cnu", "Csigma")
+COFIBER_SOURCE_T = 200  # Table 1, all four two-cell modules.
+COFIBER_STEM, COFIBER_T = 32, 48  # Display cuts, applied after replay.
 
 
 def assert_hash(data, expected):
@@ -31,17 +35,21 @@ def assert_hash(data, expected):
         raise ValueError("Unexpected SHA-256. Use the pinned Zenodo files.")
 
 
-def read_tables(archive):
+def read_tables(archive, spectrum="S0"):
     assert_hash(archive.read_bytes(), ARCHIVE)
     tar = shutil.which("bsdtar") or shutil.which("tar")
     if not tar:
         raise SystemExit("Install bsdtar with RAR support.")
-    tables = {}
-    for name, digest in HASHES.items():
-        member = f"kervaire_csv/S0_AdamsE2_{name}.csv"
+    def read(spec, name):
+        member = f"kervaire_csv/{spec}_AdamsE2_{name}.csv"
         data = subprocess.check_output([tar, "-xOf", str(archive), member])
-        assert_hash(data, digest)
-        tables[name] = list(csv.DictReader(io.StringIO(data.decode("utf-16"))))
+        if spec == "S0":
+            assert_hash(data, HASHES[name])
+        return list(csv.DictReader(io.StringIO(data.decode("utf-16"))))
+
+    tables = {name: read(spectrum, name) for name in HASHES}
+    if spectrum != "S0":
+        tables["ring_generators"] = read("S0", "generators")
     return tables
 
 
@@ -155,37 +163,47 @@ def offset(degree, r):
     return n - 1, s + r
 
 
-def known_zero(degree):
+def known_zero(degree, max_t=MAX_T):
     n, s = degree
-    return n < 0 or s < 0 or n + s <= MAX_T
+    return n < 0 or s < 0 or n + s <= max_t
 
 
-def get_space(spaces, degree, empty):
+def get_space(spaces, degree, empty, max_t=MAX_T):
     # Missing in Table 1's range means a zero-dimensional E2 group.
-    return spaces.get(degree, empty if known_zero(degree) else None)
+    return spaces.get(degree, empty if known_zero(degree, max_t) else None)
 
 
-def load_basis(tables):
+def generator_labels(rows, symbol):
     generators = {}
     ordinal = Counter()
-    for row in tables["generators"]:
+    for row in rows:
         n, s = int(row["stem"]), int(row["s"])
         ordinal[n, s] += 1
         index = ordinal[n, s]
-        fallback = f"x_{{{n},{s}" + (f",{index}" if index > 1 else "") + "}"
+        fallback = f"{symbol}_{{{n},{s}" + (f",{index}" if index > 1 else "") + "}"
         label = row["name"]
         generators[int(row["id"])] = label if label not in ("", "[NULL]") else fallback
 
+    return generators
+
+
+def load_basis(tables):
+    ring = generator_labels(tables.get("ring_generators", tables["generators"]), "x")
+    module = generator_labels(tables["generators"], "u") if "ring_generators" in tables else None
     labels, d2, ss = defaultdict(list), defaultdict(list), defaultdict(list)
     for row in tables["basis"]:
         degree = int(row["stem"]), int(row["s"])
         if len(labels[degree]) != int(row["index"]):
             raise ValueError("Unexpected local monomial index")
         factors = indices(row["mon"])
+        # Module monomials have a trailing module-generator ID, after ring powers.
+        module_name = module[factors.pop()] if module is not None else None
         names = []
         for gen, exponent in zip(factors[::2], factors[1::2], strict=True):
-            base = generators[gen]
+            base = ring[gen]
             names.append(base if exponent == 1 else f"({base})^{exponent}")
+        if module_name is not None:
+            names.append(module_name)
         labels[degree].append(" · ".join(names) or "1")
         d2[degree].append(indices(row["d2"]))
     for row in tables["ss"]:
@@ -196,7 +214,7 @@ def load_basis(tables):
     return labels, d2, ss
 
 
-def replay(labels, d2, ss):
+def replay(labels, d2, ss, max_t=MAX_T, max_stem=MAX_STEM, output_t=MAX_T):
     # All subspaces below use the local staircase coordinates (integers as bitsets).
     adapted = {d: [bits(row[0]) for row in rows] for d, rows in ss.items()}
     inverses = {d: inverse_basis(rows) for d, rows in adapted.items()}
@@ -216,7 +234,7 @@ def replay(labels, d2, ss):
 
     cycles = {d: [1 << j for j in range(len(rows))] for d, rows in ss.items()}
     boundaries = {d: {} for d in ss}
-    recorded = {d: [] for d in ss if d[0] <= MAX_STEM}
+    recorded = {d: [] for d in ss if d[0] <= max_stem and sum(d) <= output_t}
     trace_changes = {d: [] for d in recorded}
     trace_pool, trace_ids = [], {}
 
@@ -232,13 +250,13 @@ def replay(labels, d2, ss):
         for d, rows in ss.items():
             domain = cycles[d]
             target = offset(d, r)
-            target_boundaries = get_space(boundaries, target, {})
+            target_boundaries = get_space(boundaries, target, {}, max_t)
             old_boundaries = boundaries[d]
             if domain == [] or (domain is not None and old_boundaries is not None and len(domain) == len(old_boundaries)):
                 images_by_degree[d], next_cycles[d] = [], domain
                 map_details[d] = ((), 0)
                 continue
-            if target not in ss and known_zero(target):
+            if target not in ss and known_zero(target, max_t):
                 images_by_degree[d], next_cycles[d] = [], domain
                 map_details[d] = ((), 0)
                 continue
@@ -281,7 +299,7 @@ def replay(labels, d2, ss):
         for d, rows in ss.items():
             n, s = d
             before = boundaries[d]
-            incoming = get_space(images_by_degree, (n + 1, s - r), [])
+            incoming = get_space(images_by_degree, (n + 1, s - r), [], max_t)
             if before is not None and cycles[d] is not None and len(before) == len(cycles[d]):
                 after = before
             elif before is None or incoming is None:
@@ -304,7 +322,7 @@ def replay(labels, d2, ss):
                 outgoing_pairs, out_rank = map_details[d]
                 inc_degree = n + 1, s - r
                 incoming_pairs, in_rank = map_details.get(
-                    inc_degree, ((), 0 if known_zero(inc_degree) else None))
+                    inc_degree, ((), 0 if known_zero(inc_degree, max_t) else None))
                 source_basis = quotient_basis(cycles[d], before)
                 if source_basis == []:
                     incoming_pairs, in_rank = (), 0
@@ -328,32 +346,43 @@ def replay(labels, d2, ss):
     return recorded, trace_changes, trace_pool
 
 
-def build(archive):
-    labels, d2, ss = load_basis(read_tables(archive))
-    pages, changes, pool = replay(labels, d2, ss)
+def build(archive, spectrum="S0"):
+    cofiber = spectrum != "S0"
+    max_stem, output_t = (COFIBER_STEM, COFIBER_T) if cofiber else (MAX_STEM, MAX_T)
+    source_t = COFIBER_SOURCE_T if cofiber else MAX_T
+    labels, d2, ss = load_basis(read_tables(archive, spectrum))
+    pages, changes, pool = replay(labels, d2, ss, source_t, max_stem, output_t)
     cells = [
         [n, s, labels[n, s], ss[n, s], ranks[0], ranks[1:], d2[n, s], changes[n, s]]
         for (n, s), ranks in sorted(pages.items())
     ]
-    return {
+    data = {
         "source": "https://doi.org/10.5281/zenodo.14875701",
         "version": "v126.3.cw49",
-        "attribution": "Weinan Lin, Guozhen Wang, Zhouli Xu (2025), CC BY 4.0; S0 CSV tables transformed into JSON, finite-page dimensions recomputed.",
+        "attribution": f"Weinan Lin, Guozhen Wang, Zhouli Xu (2025), CC BY 4.0; {spectrum} CSV tables transformed into JSON, finite-page dimensions recomputed.",
         "license": "https://creativecommons.org/licenses/by/4.0/",
         "sha256": ARCHIVE,
-        "maxStem": MAX_STEM,
-        "maxT": MAX_T,
+        "maxStem": max_stem,
+        "maxT": output_t,
         "lastPage": LAST_PAGE,
         "fields": ["stem", "filtration", "monomials", "records[base,level,diff]", "E3[inRank,outRank,dim]", "E4throughE13", "d2Columns", "traceChanges[page,tracePoolIndex]"],
         "traceFields": ["pageBasis", "kernelBasis", "outgoingPairs", "incomingPairs", "nextPageBasis", "outgoingRank", "incomingRank"],
         "tracePool": pool,
         "cells": cells,
     }
+    if cofiber:
+        data.update(spectrum=spectrum, prime=2, sourceMaxT=source_t)
+    return data
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--spectrum", choices=("S0", *COFIBERS), default="S0")
     args = parser.parse_args()
-    args.output.write_bytes((json.dumps(build(args.archive), separators=(",", ":"), ensure_ascii=False) + "\n").encode("utf-8"))
+    body = json.dumps(build(args.archive, args.spectrum), separators=(",", ":"), ensure_ascii=False)
+    if args.output.suffix == ".js":
+        body = f"export default {body};"
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_bytes((body + "\n").encode("utf-8"))

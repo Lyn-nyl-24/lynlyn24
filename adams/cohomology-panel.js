@@ -1,6 +1,9 @@
 import {computeCobar,maxInternalDegree} from './cobar.js';
 import {mountCochainInspector,cobarWordTex} from './cochain-inspector.js';
 import {pageCohomology,pageCohomologyHtml} from './page-cohomology.js';
+import {cofiberCatalog} from './cofiber-catalog.js';
+import {computeResolution} from './upstream/resolution.js';
+import {degreeForResolution,maxResolutionFiltration,resolutionCohomology,resolutionHtml,resolutionTitle} from './resolution-cohomology.js';
 import {save} from './compute-tools.js';
 import {tex} from './tex.js';
 
@@ -25,11 +28,12 @@ function cobarColumns(details,result) {
   draw(true);
 }
 
-export function mountCohomologyPanel(container,sphere,atlas,change) {
+export function mountCohomologyPanel(container,sphere,atlas,change,cofiberId) {
+  const cofiber = cofiberCatalog[cofiberId];
   container.innerHTML='<div class="ch-inputs"><label>Stem <input type="number" min="0" max="'+sphere.maxStem+'" step="1" required data-ch-n></label>'+
     '<label>Filtration <input type="number" min="0" step="1" required data-ch-s></label>'+
     '<button type="button" data-ch-go>Apply</button><label class="ch-method">Method <select data-ch-method>'+
-    '<option value="cobar">Normalized cobar</option><option value="differential">Page differential</option></select></label></div>'+
+    (cofiber?'<option value="resolution">Minimal resolution</option>':'<option value="cobar">Normalized cobar</option>')+'<option value="differential">Page differential</option></select></label></div>'+
     '<div class="ch-heading"><h3 data-ch-title></h3><button type="button" data-ch-export>Download calculation</button></div>'+
     '<p class="ch-context" data-ch-context></p><div class="ch-steps" role="group" aria-label="Calculation step" data-ch-steps>'+
     [['maps','Matrices'],['cycles','Cycles and boundaries'],['quotient','Quotient']].map(([id,label])=>
@@ -37,7 +41,7 @@ export function mountCohomologyPanel(container,sphere,atlas,change) {
     '</div><div class="ch-result" data-ch-result></div>';
   const get=name=>container.querySelector('[data-ch-'+name+']');
   const stem=get('n'), filtration=get('s'), method=get('method'), body=get('result');
-  let current, lastKey='', lastStep='', result, inspector;
+  let current, lastKey='', lastStep='', result, inspector, controller, cachedResolution;
   function constrainFiltration() {
     filtration.max=String(sphere.maxT-(stem.validity.valid?stem.valueAsNumber:0));
   }
@@ -56,13 +60,14 @@ export function mountCohomologyPanel(container,sphere,atlas,change) {
     if(step) change({step});
   };
   get('export').onclick=()=>{
-    if(result) save('sphere-'+(method.value==='cobar'?'cobar':'d'+result.r)+'-'+result.s+'-'+result.t+'.json',
-      inspector?{...result,cochain:inspector.getCalculation()}:result);
+    if(result) save((cofiberId??'sphere')+'-'+(method.value==='differential'?'d'+result.r:method.value)+'-'+result.s+'-'+result.t+'.json',
+      {...result,spectrum:cofiberId??'S0',...(inspector?{cochain:inspector.getCalculation()}:{})});
   };
   body.onclick=event=>{
     const action=event.target.closest('[data-ch-action]')?.dataset.chAction;
     if(action==='example') change({n:1,s:2,page:2,method:'cobar',step:'maps'});
     if(action==='differential') change({method:'differential',step:'maps'});
+    if(action==='retry') {lastKey='';show(current);}
     if(action==='previous') change({n:current.n,s:current.s,page:current.page-1,method:'differential',step:'maps'});
   };
   function renderCobar(n,s,t) {
@@ -88,25 +93,61 @@ export function mountCohomologyPanel(container,sphere,atlas,change) {
   function renderStep(step) {
     lastStep=step;
     for(const button of get('steps').querySelectorAll('button')) button.setAttribute('aria-pressed',String(button.dataset.chStep===step));
-    body.innerHTML=pageCohomologyHtml(result,step);
+    body.innerHTML=method.value==='resolution'?resolutionHtml(result,step):pageCohomologyHtml(result,step);
     if(result.status==='last-page') body.insertAdjacentHTML('beforeend','<button type="button" data-ch-action="previous">Compute this page from the previous differential</button>');
   }
-  function show(state) {
+  async function show(state) {
     const {n,s,page,step}=state, t=n+s;
-    const selected=state.method==='auto'?(page===2&&t<=maxInternalDegree?'cobar':'differential'):state.method;
-    current={n,s,page};
+    const direct=cofiber?'resolution':'cobar';
+    const available=cofiber?degreeForResolution(n,s)!==null:t<=maxInternalDegree;
+    const selected=state.method===direct||state.method==='differential'?state.method:
+      page===2&&available?direct:'differential';
+    current={...state};
     const key=[n,s,page,selected].join(',');
     if(key===lastKey) {
-      if(result && selected==='differential' && step!==lastStep) renderStep(step);
+      if(result && selected!=='cobar' && step!==lastStep) renderStep(step);
       return;
     }
+    controller?.abort();
+    controller=null;
     container.scrollTop=0;
     stem.value=n;constrainFiltration();filtration.value=s;method.value=selected;
     lastKey=key;lastStep='';result=null;inspector=null;
-    get('steps').hidden=true;
+    get('steps').hidden=true; get('export').hidden=true;
+    container.dataset.method=selected;
     try {
       if(selected==='cobar') renderCobar(n,s,t);
-      else {
+      else if(selected==='resolution') {
+        const degree=degreeForResolution(n,s);
+        get('title').innerHTML=resolutionTitle(s,t,cofiber);
+        if(degree===null) {
+          get('context').textContent='The local resolution worker covers filtrations through '+maxResolutionFiltration+'.';
+          body.innerHTML='<button type="button" data-ch-action="differential">Use the page differential</button>';
+          container.dataset.ready='true';container.dataset.status='outside';
+          return;
+        }
+        if(!cachedResolution || cachedResolution.degree<degree) {
+          const pending=new AbortController();
+          controller=pending;
+          get('context').textContent='Computing the minimal free resolution…';
+          body.replaceChildren();
+          container.dataset.ready='false';container.dataset.status='computing';
+          try {
+            const run=await computeResolution({module:cofiber.id,algebra:'milnor',degree,signal:pending.signal});
+            if(pending.signal.aborted) return;
+            cachedResolution=run;
+          } catch(error) {
+            if(pending.signal.aborted) return;
+            throw error;
+          }
+          controller=null;
+        }
+        result=resolutionCohomology(cachedResolution,atlas,n,s);
+        get('context').textContent='Computed dimension '+result.dimension+' · Archive dimension '+(result.archiveDimension??'undetermined')+
+          (result.agrees?' · Match.':'.');
+        get('steps').hidden=false;
+        renderStep(current.step);
+      } else {
         result=pageCohomology(sphere,atlas,n,s,page);
         const terminal=result.status==='last-page';
         get('title').innerHTML=terminal?tex('E_{'+page+'}^{'+s+','+t+'}'):
@@ -118,6 +159,7 @@ export function mountCohomologyPanel(container,sphere,atlas,change) {
     } catch(error) {
       result=null;lastKey='';get('steps').hidden=true;
       body.textContent='Calculation unavailable · '+error.message;
+      if(selected==='resolution') body.insertAdjacentHTML('beforeend',' <button type="button" data-ch-action="retry">Retry</button>');
     }
     get('export').hidden=!result||result.status==='last-page'||result.status==='outside';
     container.dataset.ready='true';

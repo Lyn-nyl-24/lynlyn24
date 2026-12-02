@@ -40,11 +40,11 @@ function pageSequences(r,n,s,atlas,sphere) {
   return result;
 }
 
-function towerSequences(record,n,s) {
+function towerSequences(record,n,s,spectrum='\\mathbb S') {
   const H='H\\mathbb F_2', T=k=>'T_{'+k+'}', K=k=>'K_{'+k+'}', pi=k=>'\\pi_{'+k+'}';
   const [q,f]=record.source, r=record.r, final=f+r;
   return line('Adams stage',
-    'T_0=\\mathbb S^{\\wedge}_2,\\qquad H='+H+',\\qquad '+K(s)+'=H\\wedge '+T(s))+
+    'T_0=('+spectrum+')^{\\wedge}_2,\\qquad H='+H+',\\qquad '+K(s)+'=H\\wedge '+T(s))+
     line('Cofiber sequence',T(s+1)+arrow('i')+T(s)+arrow('j')+K(s)+arrow('\\partial')+'\\Sigma '+T(s+1))+
     line('Long exact sequence',pi(n)+T(s+1)+arrow('i_*')+pi(n)+T(s)+arrow('j_*')+pi(n)+K(s)+
       arrow('\\partial_*')+pi(n-1)+T(s+1)+arrow('i_*')+pi(n-1)+T(s))+
@@ -81,11 +81,21 @@ function mooreSequences(n,m,table,sphere) {
   return formal+evaluated+(middle?line('Middle group',alternatives(H,middle)):note('The middle group requires additional extension data.'));
 }
 
-export function exactHtml({record,position,page,endpoint='source',mode='page',atlas,sphere,table,multiplier=2}) {
+function attachingSequence(n,cofiber) {
+  const {sourceDegree:k,attachingMap:f,tex:X}=cofiber, S='\\mathbb S', group=i=>'\\pi_{'+i+'}^{S}';
+  const middle='\\pi_{'+n+'}('+X+')', multiply=arrow(f+'_*');
+  return line('Attaching cofiber','\\Sigma^{'+k+'}'+S+arrow(f)+S+arrow('i')+X+arrow('q')+'\\Sigma^{'+(k+1)+'}'+S)+
+    line('Long exact sequence at stem '+n,group(n-k)+multiply+group(n)+arrow('i_*')+middle+arrow('q_*')+group(n-k-1)+multiply+group(n-1))+
+    line('Extension',short('\\operatorname{coker}('+f+'_*\\colon '+group(n-k)+'\\to '+group(n)+')',middle,
+      '\\ker('+f+'_*\\colon '+group(n-k-1)+'\\to '+group(n-1)+')'));
+}
+
+export function exactHtml({record,position,page,endpoint='source',mode='page',atlas,sphere,table,cofiber,multiplier=2}) {
   if(!record && !position) return '';
   const [n,s]=record?record[endpoint]:position;
   const r=record?.r??page;
-  const contents=mode==='tower'?towerSequences(record??{source:position,r},n,s):mode==='moore'?mooreSequences(n,multiplier,table,sphere):
+  const contents=mode==='tower'?towerSequences(record??{source:position,r},n,s,cofiber?.tex):
+    mode==='attached'&&cofiber?attachingSequence(n,cofiber):mode==='moore'?mooreSequences(n,multiplier,table,sphere):
     pageSequences(r,n,s,atlas,sphere);
   return '<section class="exact-sheet">'+contents+'</section>';
 }

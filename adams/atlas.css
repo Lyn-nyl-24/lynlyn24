@@ -2,6 +2,8 @@
 @import url('./compute-drawer.css');
 @import url('./scrollbars.css');
 @import url('./cohomology.css');
+@import url('./observatory.css');
+@import url('./theory.css');
 
 body:has(#atlas) .site-header,body:has(#atlas) .site-footer {display:none}
 #atlas,#atlas-math {--ax-rule:color-mix(in srgb,var(--ink) 23%,var(--paper));--ax-faint:color-mix(in srgb,var(--ink) 11%,var(--paper));--ax-wash:color-mix(in srgb,var(--accent) 4%,var(--paper));min-width:0;color:var(--ink)}

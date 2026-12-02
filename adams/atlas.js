@@ -6,12 +6,15 @@ import {exactHtml} from './atlas-exact.js';
 import {stableGroup,resultHtml} from './stems.js';
 import {transition} from './trace.js';
 import {tex} from './tex.js';
+import {loadCofiber,cofiberCatalog} from './cofiber-catalog.js';
+import './family-navigation.js';
 
 const el=id=>document.getElementById('atlas-'+id);
 const root=document.getElementById('atlas');
 const initial=new URLSearchParams(location.search);
 const perBatch=24;
-const allowedModes=['page','tower','moore'];
+const cofiber=cofiberCatalog[root.dataset.spectrum];
+const allowedModes=['page','tower',cofiber?'attached':'moore'];
 const integer=(raw,min,max,fallback)=>{
   if(raw===null||!/^\d+$/.test(raw)) return fallback;
   const value=Number(raw);
@@ -25,22 +28,22 @@ async function dataFile(name) {
 }
 
 async function start() {
-  const [sphere,table]=await Promise.all([dataFile('sphere.json'),dataFile('stable-stems.json')]);
+  const [sphere,table]=cofiber?[await loadCofiber(cofiber.id),null]:await Promise.all([dataFile('sphere.json'),dataFile('stable-stems.json')]);
   const atlas=createAtlas(sphere);
-  mountComputeDrawer(el('compute'),()=>atlas.index);
+  if(!cofiber) mountComputeDrawer(el('compute'),()=>atlas.index);
   const maxStem=sphere.maxStem, maxPage=sphere.lastPage;
   const valid=(n,s)=>Number.isInteger(n)&&Number.isInteger(s)&&n>=0&&n<=maxStem&&s>=0&&n+s<=sphere.maxT;
   const state={n:7,s:1,page:2,filter:'page',scope:'all',zeros:false,batch:0,record:null,cellOpen:false,end:'source',mode:'page',m:2,
     view:initial.get('view')==='cohomology'?'cohomology':'chart',
-    method:['cobar','differential'].includes(initial.get('method'))?initial.get('method'):'auto',
+    method:[cofiber?'resolution':'cobar','differential'].includes(initial.get('method'))?initial.get('method'):'auto',
     step:['maps','cycles','quotient'].includes(initial.get('step'))?initial.get('step'):'maps'};
   const firstFiltration=(n,page)=>sphere.cells.find(cell=>cell[0]===n&&atlas.dimension(n,cell[1],page)!==0)?.[1]??0;
   const previousGuide=initial.get('study');
   const previousExample=integer(initial.get('example'),0,maxStem,null);
-  state.n=integer(initial.get('stem'),0,maxStem,previousExample??integer(initial.get('n'),0,maxStem,7));
-  state.page=integer(initial.get('page'),2,maxPage,previousGuide==='differential'&&state.n===84?3:2);
-  state.s=integer(initial.get('s'),0,sphere.maxT-state.n,firstFiltration(state.n,state.page));
-  if(previousGuide==='tower'&&!initial.has('s')) {
+  state.n=integer(initial.get('stem'),0,maxStem,previousExample??integer(initial.get('n'),0,maxStem,cofiber?.example.n??7));
+  state.page=integer(initial.get('page'),2,maxPage,cofiber?.example.r??(previousGuide==='differential'&&state.n===84?3:2));
+  state.s=integer(initial.get('s'),0,sphere.maxT-state.n,cofiber&&state.n===cofiber.example.n?cofiber.example.s:firstFiltration(state.n,state.page));
+  if(!cofiber&&previousGuide==='tower'&&!initial.has('s')) {
     const level=stableGroup(state.n,table,sphere).tower?.[integer(initial.get('frame'),0,10,0)];
     if(level) state.s=level.s;
   }
@@ -89,7 +92,7 @@ async function start() {
           state.record=null;state.cellOpen=false;state.end='source';state.batch=0;
           render({center:true,scrollStem:true});
         } else {renderWorkspace();saveView();}
-      });
+      },cofiber?.id);
       if(state.view==='cohomology') cohomologyPanel.show(state);
     }).catch(error=>{
       panel.textContent='Could not open cohomology · '+error.message;
@@ -139,7 +142,33 @@ async function start() {
     box.querySelectorAll('[data-sequence]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sequence===state.mode)));
     el('multiplier-label').hidden=state.mode!=='moore';
     el('multiplier').value=state.m;
-    el('exact-body').innerHTML=exactHtml({record,position:[state.n,state.s],page:state.page,endpoint:state.end,mode:state.mode,atlas,sphere,table,multiplier:state.m});
+    el('exact-body').innerHTML=exactHtml({record,position:[state.n,state.s],page:state.page,endpoint:state.end,mode:state.mode,atlas,sphere,table,cofiber,multiplier:state.m});
+  }
+  let listedPage;
+  function stemTerms(n,page) {
+    return Array.from({length:sphere.maxT-n+1},(_,s)=>({s,d:atlas.dimension(n,s,page)})).filter(term=>term.d!==0);
+  }
+  function renderStem(n,page) {
+    if(cofiber) {
+      el('group').innerHTML=tex('E_{'+page+'}^{s,s+'+n+'}')+' <small>Page filtrations</small>';
+      if(listedPage===page) return;
+      for(const button of el('stems').querySelectorAll('[data-stem]')) {
+        const terms=stemTerms(Number(button.dataset.stem),page);
+        const count=terms.reduce((sum,term)=>sum+(term.d??0),0);
+        button.lastElementChild.textContent=(terms.some(term=>term.d==null)?'≥ ':'')+count+(count===1?' class':' classes');
+      }
+      listedPage=page;
+      return;
+    }
+    const group=stableGroup(n,table,sphere);
+    el('group').innerHTML=tex('\\pi_{'+n+'}^{S}')+(group.kind==='outside'?' <small>Outside integral table</small>':
+      '<span class="ax-iso">'+tex('\\cong')+'</span>'+integralValue(group));
+  }
+  function stemDetails() {
+    if(!cofiber) return resultHtml(stableGroup(state.n,table,sphere),{chartLinks:false})+'<p><a href="calculations/?n='+state.n+'#stable-stems">Calculation and data export</a></p>';
+    const terms=stemTerms(state.n,state.page);
+    return '<p>Page '+tex('E_{'+state.page+'}')+' in filtrations '+tex('0\\le s\\le '+(sphere.maxT-state.n))+'.</p>'+
+      (terms.map(({s,d})=>'<p>'+tex('E_{'+state.page+'}^{'+s+','+(s+state.n)+'}\\cong '+(d==null?'?':d===1?'\\mathbb F_2':'\\mathbb F_2^{'+d+'}'))+'</p>').join('')||'<p>All terms in this range vanish.</p>');
   }
   function render({center=false,scrollStem=false}={}) {
     const {n,s,page,record}=state;
@@ -147,9 +176,7 @@ async function start() {
     const step=transition(sphere,cell,Math.min(page,12));
     el('title').innerHTML=tex('E_{'+page+'}^{s,t}');
     el('cell').innerHTML=positionHtml(n,s,page,atlas.dimension(n,s,page),step?.[page===13?4:0],cell?.[2]??[]);
-    const group=stableGroup(n,table,sphere);
-    el('group').innerHTML=tex('\\pi_{'+n+'}^{S}')+(group.kind==='outside'?' <small>Outside integral table</small>':
-      '<span class="ax-iso">'+tex('\\cong')+'</span>'+integralValue(group));
+    renderStem(n,page);
     el('stem').value=n;
     selectedStemRow?.setAttribute('aria-pressed','false');
     selectedStemRow=el('stems').querySelector('[data-stem="'+n+'"]');
@@ -238,7 +265,7 @@ async function start() {
         render();if(state.cellOpen) el('exact').focus({preventScroll:true});break;
       case 'atlas-group-open':
         el('group-title').textContent='Stem '+state.n;
-        el('group-body').innerHTML=resultHtml(stableGroup(state.n,table,sphere),{chartLinks:false})+'<p><a href="calculations/?n='+state.n+'#stable-stems">Calculation and data export</a></p>';
+        el('group-body').innerHTML=stemDetails();
         el('group-dialog').showModal();
         break;
       case 'atlas-group-close':el('group-dialog').close();break;
