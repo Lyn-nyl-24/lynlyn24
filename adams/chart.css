@@ -3,17 +3,24 @@
   --border: color-mix(in srgb,var(--ink) 23%,var(--paper));
   --grid: color-mix(in srgb,var(--ink) 14%,var(--paper));
   width: min(calc(100% - 2 * var(--gutter)),77rem);
-  margin: 2.7rem auto 5rem;
+  margin: 2rem auto 5rem;
   font: 1rem/1.7 var(--sans);
   word-break: normal;
   overflow-wrap: anywhere;
 }
 :root[data-theme=dark] .adams {--surface:color-mix(in srgb,var(--paper) 95%,white)}
 .adams [hidden] {display:none!important}
-.ad-head {display:grid; grid-template-columns:minmax(0,1fr) minmax(14rem,20rem); gap:2rem; align-items:center; padding:1.1rem 0 1.9rem}
-.adams h1 {margin:0; font:normal clamp(2.8rem,5.5vw,5.45rem)/.96 var(--serif); letter-spacing:-.055em}
-.adams h1 em {font-weight:400; color:var(--accent)}
-.ad-head>div>p {max-width:41rem; line-height:1.55; color:var(--muted)}
+.ad-head {display:grid; grid-template-columns:minmax(0,1.8fr) minmax(13rem,.8fr); gap:3rem; align-items:end; padding:1.1rem 0 1.8rem}
+.adams h1 {margin:0; font:normal clamp(2.8rem,5.3vw,5rem)/1.01 var(--serif); letter-spacing:-.055em}
+.adams h1 em {display:block; font-weight:400; color:var(--accent)}
+.ad-intro {max-width:24rem; line-height:1.55; color:var(--muted); padding-bottom:.2rem}
+.ad-intro a {font-weight:650; font-size:.92rem}
+.stem-calculator,.study {scroll-margin-top:4.5rem}
+.stem-heading {display:flex; justify-content:space-between; gap:2rem; align-items:center; margin:2.8rem 0 1rem}
+.stem-heading h2,.stem-heading p {margin:.2rem 0}
+.stem-heading p {color:var(--muted)}
+.stem-heading .stem-plot {width:min(23rem,40%); display:grid; grid-template-columns:1fr; padding:0 0 0 1.5rem}
+.stem-heading .stem-plot svg {max-height:5.1rem}
 .stem-plot {margin:0; padding:.9rem 0 .2rem 1.5rem; border-left:1px solid var(--border)}
 .stem-plot figcaption {font:1.16rem var(--serif); letter-spacing:-.02em}
 .stem-plot svg {width:100%; display:block; fill:var(--ink)}
@@ -41,12 +48,13 @@
 .adams .stem-result-label {margin:0}
 .stem-result a,.stem-result summary {color:#f6d5a4; text-underline-offset:.23em}
 .stem-result h2 {color:inherit}
+.adams .stem-result .stem-output-heading {color:inherit}
 .stem-result-label,.stem-factors span {font: .84rem/1.4 var(--mono); color:#d2cfbf; margin:0}
 .stem-formula {font:normal clamp(2.1rem,4.2vw,4rem)/1.24 var(--serif); margin:.28rem 0 .85rem; overflow-wrap:anywhere; letter-spacing:-.035em}
 .stem-formula math {font-size:.9em}
 .stem-formula sup,.stem-factors sup {font-size:.6em}
 .stem-answer+.stem-answer {margin-top:1.25rem}
-.stem-factors {display:flex; flex-wrap:wrap; gap:.6rem 1.6rem; border-top:1px solid #62645e; padding-top:.65rem}
+.stem-factors {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,6.7rem),1fr)); gap:.6rem 1.1rem; border-top:1px solid #62645e; padding-top:.65rem}
 .stem-factors div {display:grid; gap:.13rem}
 .stem-factors b {font:normal 1.3rem var(--serif)}
 .stem-result .stem-derivation {margin-top:.65rem; padding:.45rem 0; border-color:#62645e}
@@ -68,6 +76,7 @@
 .adams h5 {font-size:1rem}
 .ad-title {display:flex; align-items:baseline; flex-wrap:wrap; gap:.4rem 1.1rem}
 .ad-title h2,.ad-inspect h3 {margin:0}
+.adams .ad-title h2,.adams .stem-heading h2,.adams .ad-prose>h2 {font:normal clamp(1.9rem,3vw,2.7rem)/1.15 var(--serif); letter-spacing:-.04em}
 .ad-title>span,.ad-caption,.ad-legend,.ad-plot-title span,.adams small {color:var(--muted)}
 .ad-title>span {font-family:var(--mono); font-size:.94rem}
 .ad-bar,.ad-inline {display:flex; align-items:flex-end; flex-wrap:wrap; gap:.65rem 1rem}
@@ -104,6 +113,12 @@
 .ad-cell .dim-label,.ad-cell .unknown {font:600 11px var(--mono); text-anchor:middle; fill:var(--ink)}
 .ad-cell .unknown {fill:var(--accent); font-size:15px}
 .ad-cell .ring {fill:var(--tint); stroke:var(--accent); stroke-width:1.6}
+.ad-change-loss,.ad-change-pending {fill:none; stroke:var(--accent); stroke-width:1.8}
+.ad-change-pending {stroke:var(--muted); stroke-dasharray:2.5 2.5}
+.ad-key-loss,.ad-key-pending {width:.95rem; height:.95rem; border:2px solid var(--accent); border-radius:.23rem}
+.ad-key-pending {margin-left:.65rem; border:2px dashed var(--muted); border-radius:50%}
+#ad-compare-key {display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; margin:.45rem 0; font-size:.87rem}
+#ad-chart-cursor {font: .88rem/1.55 var(--mono); margin:.7rem 0 0}
 .ad-cell.selected .single,.ad-cell:hover .single,.ad-cell:focus .single {fill:var(--accent)}
 .ad-axis {text-align:right; margin:-.1rem .4rem .7rem}
 .ad-legend {border-top:1px solid var(--border); padding-top:.8rem; font-size:.88rem; gap:.25rem 1rem}
@@ -151,10 +166,105 @@
 .moore-ends {display:grid; grid-template-columns:minmax(10rem,auto) 1fr; gap:.35rem 1.5rem; max-width:44rem}
 .moore-ends dt {color:var(--muted)}
 .moore-ends dd {margin:0}
+
+.study {
+  --lab-field:var(--paper); --lab-grid:var(--grid); --lab-axis:var(--muted); --lab-rule:var(--border);
+  --lab-node:var(--ink); --lab-primary:var(--accent); --lab-highlight:var(--accent);
+  --lab-rail:#24282a; --lab-rail-ink:#f9f5e8; --lab-rail-muted:#d2cfbf;
+  border:1px solid var(--lab-rule); border-radius:1rem; overflow:hidden; background:var(--surface);
+}
+:root[data-theme=dark] .study {--lab-rail:var(--surface); --lab-rail-ink:var(--ink); --lab-rail-muted:var(--muted)}
+.lab-toolbar,.lab-examples {display:flex; align-items:center; justify-content:space-between; gap:.75rem 1rem; padding:.8rem 1.1rem}
+.lab-toolbar {border-bottom:1px solid var(--lab-rule)}
+.lab-toolbar>a {font-size:.9rem; font-weight:600; text-underline-offset:.25em}
+.lab-modes,.lab-cases,.lab-ends {display:flex; flex-wrap:wrap; gap:.35rem}
+.lab-modes {border-radius:.65rem; background:var(--lab-field); padding:.23rem}
+.adams .lab-modes button,.adams .lab-cases button,.adams .lab-ends button,.adams .lab-steps button {
+  border:1px solid transparent; background:transparent; border-radius:.46rem; min-height:2.25rem; padding:.31rem .76rem; font-size:.91rem;
+}
+.adams .lab-modes button[aria-pressed=true] {color:var(--paper); background:var(--ink)}
+.lab-main {display:grid; grid-template-columns:minmax(0,1.65fr) minmax(17rem,1fr)}
+.lab-plate {min-width:0; padding:1.1rem clamp(.9rem,2vw,1.7rem) .95rem; background:var(--lab-field)}
+.lab-paperhead {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.25rem .6rem; min-height:2.4rem}
+.adams .lab-title {font:normal clamp(1.35rem,2vw,1.85rem)/1.2 var(--serif); letter-spacing:-.035em; margin:0}
+.adams .lab-ends button {min-height:1.9rem; padding:.16rem .45rem; font-size:.82rem; border:1px solid var(--lab-rule)}
+.adams .lab-ends button[aria-pressed=true] {border-color:var(--accent); color:var(--accent)}
+.lab-figure {margin:.65rem 0 .4rem; line-height:0}
+.lab-figure svg {display:block; width:100%; height:auto; overflow:visible}
+.lab-grid {stroke:var(--lab-grid); stroke-width:1; stroke-dasharray:2 4}
+.lab-axis,.lab-tick {fill:var(--lab-axis); font:12px var(--mono)}
+.lab-axis {font:600 13px var(--sans)}
+.lab-current {color:var(--lab-primary)}
+.lab-other {color:var(--lab-node)}
+.lab-target {color:var(--lab-highlight)}
+.lab-symbol,.lab-value {fill:currentColor; font:italic 23px var(--serif)}
+.lab-value {fill:var(--ink); font:600 13px var(--mono)}
+.lab-math-label {pointer-events:none; overflow:visible}
+.lab-math-label div {white-space:nowrap; line-height:1.2}
+.lab-math-label.lab-axis {color:var(--lab-axis)}
+.lab-align-middle {text-align:center}
+.lab-align-end {text-align:right}
+.adams math {font-family:var(--math-font); color:inherit}
+.lab-math-label math {font-size:.9em}
+.lab-tower-line {stroke:currentColor; stroke-width:2.2}
+.lab-tower-line.lab-current {stroke-width:3.5}
+.lab-point {cursor:pointer; outline:none}
+.study:has([data-mode=tower][aria-pressed=true]) .lab-point {touch-action:none; cursor:ns-resize}
+.lab-hit {fill:transparent}
+.lab-core {fill:currentColor; stroke:var(--lab-field); stroke-width:1.2}
+.lab-halo {fill:var(--lab-field); stroke:var(--lab-highlight); stroke-width:2; opacity:0}
+.lab-point.is-selected .lab-halo,.lab-point:hover .lab-halo,.lab-point:focus-visible .lab-halo {opacity:1}
+.lab-point.is-selected .lab-core {fill:var(--lab-highlight)}
+.lab-point:focus-visible .lab-halo {stroke-width:3; stroke-dasharray:4 2}
+.lab-cross {stroke:currentColor; stroke-width:2}
+.lab-d-map {fill:none; stroke:var(--lab-highlight); stroke-width:2.5}
+.lab-arrow-tip {fill:var(--lab-highlight)}
+.lab-fiber {fill:var(--surface); stroke:var(--lab-grid); stroke-width:1.3}
+.lab-under {border-top:1px solid var(--lab-rule); padding-top:.65rem}
+.lab-caption {font-size:.9rem; color:var(--lab-axis); margin:0 0 .55rem; line-height:1.5}
+.lab-steps {display:flex; align-items:center; gap:.5rem}
+.lab-step-label {color:var(--ink); font:600 .87rem var(--mono); min-width:8em}
+.lab-steps input {width:100%; min-width:1rem; max-width:14rem; accent-color:var(--lab-primary); cursor:pointer}
+.adams .lab-steps button {border:1px solid var(--lab-rule); min-width:2rem; min-height:2rem; padding:0; font:1.1rem var(--mono); background:var(--surface)}
+.lab-side {min-width:0; background:var(--lab-rail); color:var(--lab-rail-ink); padding:clamp(1.3rem,2.5vw,2.2rem); display:grid; align-content:center}
+.adams .lab-side h3 {color:var(--lab-rail-muted); font:600 .88rem var(--sans); margin:0}
+.lab-equation {margin:.55rem 0 .8rem; color:var(--lab-rail-ink); font:normal clamp(1.7rem,3vw,3rem)/1.14 var(--serif); letter-spacing:-.035em}
+.lab-explain {font-size:1rem; line-height:1.57; margin:0}
+.lab-side dl {margin:1rem 0; border-top:1px solid #62645e}
+.lab-side dl div {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:.15rem .65rem; padding:.36rem 0; border-bottom:1px solid #62645e}
+.lab-side dt {color:var(--lab-rail-muted); font-size:.85rem}
+.lab-side dd {font:1.03rem var(--serif); text-align:right; min-width:0; margin:0}
+.lab-side a {color:#f6d5a4; font-size:.9rem; font-weight:600; text-underline-offset:.25em}
+:root[data-theme=dark] .lab-side a {color:var(--accent)}
+/* Give the formula fitter a stable measure in otherwise shrink-wrapped flex items. */
+.ad-title>span {flex:1 1 14rem; min-width:0}
+.ad-plot-title strong {min-width:2em}
+.ad-plot-title>span {flex:1 1 10rem}
+.stem-plot p>.katex {min-width:6em}
+.ad-dimension>.katex {flex:1 1 auto}
+.ad-legend>span>.katex {min-width:1.25em}
+.lab-examples {border-top:1px solid var(--lab-rule); justify-content:flex-start; flex-wrap:wrap}
+.lab-examples>span {font-size:.9rem; color:var(--muted)}
+.adams .lab-cases button {border-color:var(--lab-rule); background:var(--surface); min-height:2.3rem; font:1.2rem var(--serif)}
+.adams .lab-cases button[aria-pressed=true] {background:var(--tint); color:var(--accent); border-color:var(--accent)}
+.lab-cases small {font:.8rem var(--sans); color:inherit; margin-left:.15rem}
+.adams .ad-sections {gap:.35rem 1.12rem; justify-content:space-between}
 @media(max-width:760px){
   .adams {margin-top:1.6rem}
   .ad-head {grid-template-columns:1fr}
-  .stem-plot {display:none}
+  .ad-head {gap:.45rem}
+  .ad-intro {max-width:38rem}
+  .ad-intro p {margin:.1rem 0 .2rem}
+  .lab-main {grid-template-columns:1fr}
+  .lab-toolbar {flex-wrap:wrap; padding:.65rem .75rem}
+  .lab-steps input {max-width:none}
+  .lab-plate {padding:.85rem}
+  .lab-examples {padding:.65rem .85rem}
+  .lab-side {padding:1.15rem}
+  .lab-side dl {margin:.65rem 0}
+  .lab-toolbar>a {display:none}
+  .stem-heading {display:grid; grid-template-columns:1fr; gap:.7rem; margin-top:2rem}
+  .stem-heading .stem-plot {width:100%; max-width:24rem; padding:0; border:0}
   .stem-desk {grid-template-columns:minmax(0,1fr)}
   .ad-head {padding:.45rem 0 1.1rem}
   .ad-workbench {grid-template-columns:minmax(0,1fr)}
@@ -162,4 +272,16 @@
   .ad-plotbox {padding:.8rem .5rem}
   .ad-plot-scroll {margin-right:-.3rem}
   .ad-prose math[display=block] {font-size:clamp(.67rem,2.7vw,1rem)}
+}
+@media(max-width:460px) {
+  .adams {width:calc(100% - 1.5rem); margin-top:1rem}
+  .adams h1 {font-size:clamp(2.4rem,10vw,3.4rem)}
+  .lab-toolbar,.lab-modes {display:block}
+  .lab-modes {display:grid; grid-template-columns:.83fr 1.13fr 1.04fr}
+  .adams .lab-modes button {padding:.2rem .28rem; font-size:.85rem; line-height:1.25; min-height:2.65rem}
+  .adams .lab-cases button {min-height:2.5rem}
+  .lab-examples {gap:.3rem}
+  .lab-examples>span {width:100%}
+  .lab-step-label {min-width:6.7em; font-size:.8rem}
+  .adams .ad-sections {justify-content:flex-start}
 }

@@ -1,16 +1,17 @@
-import {cellIndex, cellKey, chartSvg, chartValue, differentialPage, filtrationWindow, stemWindow} from './chart.js';
+import {cellIndex, cellKey, chartSvg, chartValue, differentialPage, filtrationWindow, stemWindow, pageChange} from './chart.js';
 import {computeCobar} from './cobar.js';
 import {computeResolution, modules} from './upstream/resolution.js';
 import {stableGroup, resultHtml} from './stems.js';
 import {traceHtml,transition,stemLedger,mooreHtml,mooreSequence} from './trace.js';
+import {mountExplorer} from './explorer.js';
+import {tex,formula,marked} from './tex.js';
 
 const el = id => document.getElementById(id);
 const esc = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const sub = value => String(value).replace(/\d/g, n => '₀₁₂₃₄₅₆₇₈₉'[n]);
-const monomial = name => esc(name).replace(/_\{([^}]+)\}|_(\d+)/g, (_, a, b) => '<sub>' + (a ?? b) + '</sub>')
-  .replace(/\^(\d+)/g, '<sup>$1</sup>');
 const state = {left: 0, bottom: 0, stem: 15, s: 1, page: 2, table: false};
 let dataset, index, cobarResult, resolutionResult, running;
+mountExplorer(el('study'));
 
 function save(name, data) {
   const object = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2) + '\n'], {type: 'application/json'}));
@@ -35,12 +36,12 @@ function stops(max, length) {
 
 const vector = (indices, labels) => {
   if (indices === null) return 'unknown [NULL]';
-  return indices.map(i => labels?.[i] !== undefined ? monomial(labels[i]) : 'e<sub>' + i + '</sub>').join(' + ') || '0';
+  return indices.map(i => labels?.[i] ?? 'e_{'+i+'}').join(' + ') || '0';
 };
 
 function showRecord(cell, [base, level, diff]) {
   const n = cell[0], s = cell[1], operand = vector(base, cell[2]);
-  if (level === 9000) return '<li>' + operand + ' · permanent cycle <small>(level 9000)</small></li>';
+  if (level === 9000) return '<li>' + formula(operand) + ' · permanent cycle <small>(level 9000)</small></li>';
   const r = differentialPage(level);
   const outgoing = level > 5000;
   const [k, f] = outgoing ? [n - 1, s + r] : [n + 1, s - r];
@@ -50,19 +51,19 @@ function showRecord(cell, [base, level, diff]) {
   const target = (k >= 0 && k <= dataset.maxStem && f >= 0 && k + f <= dataset.maxT)
     ? '<button class="ad-link" data-jump="' + k + ',' + f + '">(' + k + ', ' + f + ')</button>'
     : '(' + k + ', ' + f + ') · outside chart';
-  const formula = diff === null
-    ? (outgoing ? arrow + '(' + operand + ') is undetermined' : operand + ' · ' + arrow + ' preimage undetermined')
-    : outgoing ? arrow + '(' + operand + ') = ' + partner : arrow + '(' + partner + ') = ' + operand;
-  return '<li><strong>' + formula + '</strong><br><small>' + (outgoing ? 'target ' : 'source ') + target + ' · level ' + level + '</small></li>';
+  const equation = diff === null
+    ? (outgoing ? formula(arrow+'('+operand+')')+' is undetermined' : formula(operand)+' · '+formula(arrow)+' preimage undetermined')
+    : formula(outgoing ? arrow+'('+operand+') = '+partner : arrow+'('+partner+') = '+operand);
+  return '<li><strong>' + equation + '</strong><br><small>' + (outgoing ? 'target ' : 'source ') + target + ' · level ' + level + '</small></li>';
 }
 
 const annotations = {
-  '15,1': 'The differential on h₄ is the j = 4 case of McCleary, Theorem 9.39.',
-  '83,5': 'Burklund–Isaksen–Xu prove that h₆g + h₂e₂ survives, resolving the possible d₉ recorded here.',
-  '84,4': 'Benson–Li, Theorem 1.4, identifies the nonzero d₃ on f₂ in this bidegree.',
-  '85,26': 'Both adapted basis vectors are recorded as incoming d₄ boundaries. Their span therefore vanishes on E₅, including the row with unspecified preimage. The integral group calculation uses this additional boundary certificate.',
-  '93,3': 'The relation h₄²h₆ = h₅³ identifies the monomial basis element with the class in the d₄ theorem.',
-  '126,2': 'The archive leaves d₇(h₆²) undetermined. Lin–Wang–Xu, Theorem 1.4, independently proves that h₆² survives to E∞.',
+  '15,1': 'The differential on $h_4$ is the $j=4$ case of McCleary, Theorem 9.39.',
+  '83,5': 'Burklund–Isaksen–Xu prove that $h_6g+h_2e_2$ survives, resolving the possible $d_9$ recorded here.',
+  '84,4': 'Benson–Li, Theorem 1.4, identifies the nonzero $d_3$ on $f_2$ in this bidegree.',
+  '85,26': 'Both adapted basis vectors are recorded as incoming $d_4$ boundaries. Their span therefore vanishes on $E_5$, including the row with unspecified preimage. The integral group calculation uses this additional boundary certificate.',
+  '93,3': 'The relation $h_4^2h_6=h_5^3$ identifies the monomial basis element with the class in the $d_4$ theorem.',
+  '126,2': 'The archive leaves $d_7(h_6^2)$ undetermined. Lin–Wang–Xu, Theorem 1.4, independently proves that $h_6^2$ survives to $E_\\infty$.',
 };
 
 function inspect() {
@@ -70,20 +71,20 @@ function inspect() {
   const cell = index.get(cellKey(n, s));
   const inside = t <= dataset.maxT;
   const value = chartValue(cell, page);
-  let html = '<h4>stem ' + n + ' <span>·</span> s = ' + s + '</h4><p>Internal degree t = ' + t + '</p>';
+  let html = '<h4>Stem ' + n + ' <span>·</span> '+tex('s='+s)+'</h4><p>Internal degree '+tex('t='+t)+'</p>';
   const label = inside ? (value === null ? 'undetermined' : value) : 'outside data';
-  html += '<div class="ad-dimension">dim E' + sub(page) + ' <b>' + label + '</b></div>';
+  html += '<div class="ad-dimension">'+tex('\\dim E_{'+page+'}')+' <b>' + label + '</b></div>';
   if (cell) {
-    html += '<h5>E₂ monomial basis</h5><ol start="0">' + cell[2].map(name => '<li>' + monomial(name) + '</li>').join('') + '</ol>';
+    html += '<h5>'+tex('E_2')+' monomial basis</h5><ol start="0">' + cell[2].map(name => '<li>' + formula(name) + '</li>').join('') + '</ol>';
     if (cell[4]) {
       const [incoming, outgoing, dimension] = cell[4];
-      html += '<p>dim E₃ = ' + cell[2].length + ' − ' + outgoing + ' − ' + incoming + ' = ' + dimension +
-        '<br><small>E₂ dimension − outgoing rank − incoming rank</small></p>';
+      html += '<p>'+tex('\\dim E_3='+cell[2].length+'-'+outgoing+'-'+incoming+'='+dimension)+
+        '<br><small>Subtract the outgoing and incoming ranks from the '+tex('E_2')+' dimension.</small></p>';
     }
     html += '<h5>Differential records</h5><ul class="ad-records">' + cell[3].map(record => showRecord(cell, record)).join('') + '</ul>';
-  } else if (inside) html += '<p>E₂ is zero here, so all subsequent pages vanish.</p>';
+  } else if (inside) html += '<p>'+tex('E_2')+' is zero here, so all subsequent pages vanish.</p>';
   const annotation = annotations[cellKey(n,s)];
-  if (annotation) html += '<p class="ad-annotation">' + annotation + ' <a href="#adams-refs">Theorem and source</a></p>';
+  if (annotation) html += '<p class="ad-annotation">' + marked(annotation) + ' <a href="#adams-refs">Theorem and source</a></p>';
   el('ad-cell').innerHTML = html;
   el('ad-export-cell').disabled = !inside;
 }
@@ -91,13 +92,18 @@ function inspect() {
 function draw() {
   const {left, bottom, page, table} = state;
   const r = el('ad-edges').checked ? page : -10000;
-  el('ad-plot-page').textContent = 'E' + sub(page);
+  const compare=page<dataset.lastPage&&el('ad-compare').checked;
+  el('ad-compare').disabled=page===dataset.lastPage;
+  el('ad-compare-key').hidden=!compare||table;
+  el('ad-chart-cursor').hidden=table;
+  el('ad-plot-page').innerHTML = tex('E_{'+page+'}');
   el('ad-chart').hidden = table;
   el('ad-axis').hidden = table;
   el('ad-table').hidden = !table;
   el('ad-table-switch').setAttribute('aria-pressed', String(table));
   el('ad-table-switch').textContent = table ? 'Chart view' : 'Table view';
-  el('ad-chart').innerHTML = chartSvg(index, {...state, r}, dataset.maxT);
+  el('ad-chart').innerHTML = chartSvg(index, {...state, r, compare}, dataset.maxT);
+  previewBidegree(state.stem,state.s);
   const plot = el('ad-chart');
   const focused = plot.querySelector('.selected');
   if (!focused) plot.querySelector('.ad-cell')?.setAttribute('tabindex','0');
@@ -112,10 +118,11 @@ function draw() {
       if (!cell) continue;
       const dim = chartValue(cell, page);
       rows.push('<tr><td><button class="ad-link" data-jump="' + n + ',' + s + '">' + n + '</button></td><td>' +
-        s + '</td><td>' + (n + s) + '</td><td>' + (dim ?? '?') + '</td></tr>');
+        s + '</td><td>' + (n + s) + '</td><td>' + (dim ?? '?') + '</td>' +
+        (compare?'<td>'+(chartValue(cell,page+1)??'?')+'</td><td>'+(pageChange(cell,page).loss??'?')+'</td>':'')+'</tr>');
     }
-    el('ad-table').innerHTML = '<table><caption>Bidegrees in this window with nonzero E₂</caption><thead><tr><th>stem</th><th>s</th><th>t</th><th>dim E' +
-      sub(page) + '</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>';
+    el('ad-table').innerHTML = marked('<table><caption>Bidegrees in this window with nonzero $E_2$</caption><thead><tr><th>stem</th><th>$s$</th><th>$t$</th><th>')+
+      tex('\\dim E_{'+page+'}') + '</th>'+(compare?'<th>'+tex('\\dim E_{'+(page+1)+'}')+'</th><th>Dimension lost</th>':'')+'</tr></thead><tbody>' + rows.join('') + '</tbody></table>';
   }
   inspect();
   el('trace-n').value = state.stem;
@@ -129,6 +136,13 @@ function draw() {
     el('trace-ledger').innerHTML = stemLedger(dataset,state.stem);
     el('trace-ledger').dataset.stem = state.stem;
   }
+}
+
+function previewBidegree(n,s) {
+  const {page}=state, cell=index.get(cellKey(n,s)), here='('+n+', '+s+')';
+  const dimensions = n+s>dataset.maxT ? 'outside archive coverage' : 'dim E'+sub(page)+' = '+(chartValue(cell,page)??'?')+
+    (page<dataset.lastPage?'  ·  dim E'+sub(page+1)+' = '+(chartValue(cell,page+1)??'?'):'');
+  el('ad-chart-cursor').innerHTML=tex(here)+'  ·  '+(n+s>dataset.maxT?dimensions:dimensions.split('  ·  ').map(formula).join('  ·  '));
 }
 
 function selectCell(n, s, center = true) {
@@ -165,13 +179,19 @@ async function initChart() {
       selectCell(first?.[0] ?? state.left, first?.[1] ?? state.bottom, false);
     };
   }
-  el('ad-coverage').textContent = 'v' + dataset.version.replace(/^v/,'') + ' · 0 ≤ stem ≤ ' + dataset.maxStem +
-    ' · t ≤ ' + dataset.maxT + ' · occupied E₂ bidegrees · ' + dataset.cells.length.toLocaleString('en-US') + '. Hatching marks positions beyond the source data.';
+  el('ad-coverage').innerHTML = 'v' + esc(dataset.version.replace(/^v/,''))+' · '+tex('0\\le t-s\\le '+dataset.maxStem)+
+    ' · '+tex('t\\le '+dataset.maxT)+' · occupied '+tex('E_2')+' bidegrees · '+dataset.cells.length.toLocaleString('en-US')+'. Hatching marks positions beyond the source data.';
   el('ad-go').onclick = () => {
     if (el('ad-stem').reportValidity() && el('ad-s').reportValidity()) selectCell(number('ad-stem'), number('ad-s'));
   };
   el('ad-page').onchange = () => {state.page = Number(el('ad-page').value); selectCell(state.stem,state.s);};
   el('ad-edges').onchange = draw;
+  el('ad-compare').onchange = draw;
+  for (const type of ['pointerover','focusin']) el('ad-chart').addEventListener(type,event=>{
+    const mark=event.target.closest('[data-n]');
+    if(mark) previewBidegree(Number(mark.dataset.n),Number(mark.dataset.s));
+  });
+  for (const type of ['pointerout','focusout']) el('ad-chart').addEventListener(type,()=>previewBidegree(state.stem,state.s));
   function step(n,s,r) {
     state.page = r;
     el('ad-page').value = r;
@@ -249,6 +269,8 @@ async function initStems() {
     }
   }
   el('moore-run').onclick = renderMoore;
+  const degree = new URLSearchParams(location.search).get('moore');
+  if (degree && /^\d+$/.test(degree) && Number(degree)<=90) el('moore-n').value=Number(degree);
   renderMoore();
   let current;
   function calculate(n) {
@@ -306,22 +328,22 @@ el('ad-calculate').onclick = () => {
     const s = number('cobar-s'), t = number('cobar-t');
     const result = computeCobar(s,t,examples[el('ad-example').value]?.[2] ?? null);
     const [prev,mid,next] = result.basis;
-    let html = '<h3>Ext<sup>' + s + ',' + t + '</sup> · dimension ' + result.dimension + '</h3><p>dim C = ' + mid.length +
-      ' · dim ker d = ' + result.kernelDimension + ' · dim im d = ' + result.ranks[0] + ' · d² = 0 on every incoming column</p>';
+    let html = '<h3>'+tex('\\operatorname{Ext}^{'+s+','+t+'}')+' · dimension '+result.dimension+'</h3><p>'+
+      ['dim C='+mid.length,'dim ker d='+result.kernelDimension,'dim im d='+result.ranks[0],'d²=0'].map(formula).join(' · ')+' on every incoming column</p>';
     if (result.product) {
       const p = result.product;
-      html += '<p class="ad-equation">' + esc(p.word) + (p.zero ? ' = d(' + p.preimage.map(i => esc(prev[i])).join(' + ') + ')' : ' ∉ im d') + '</p>';
+      html += '<p class="ad-equation">' + formula(p.word + (p.zero ? ' = d(' + p.preimage.map(i=>prev[i]).join(' + ') + ')' : ' ∉ im d')) + '</p>';
     }
     if (result.representatives.length) html += '<p>Cohomology basis representatives</p><ol>' +
-      result.representatives.map(rep => '<li>' + rep.map(i => esc(mid[i])).join(' + ') + '</li>').join('') + '</ol>';
-    html += '<details><summary>Matrix dimensions and nonzero entries</summary><p>Incoming matrix ' + mid.length + ' × ' + prev.length +
-      ', rank ' + result.ranks[0] + '. Outgoing matrix ' + next.length + ' × ' + mid.length + ', rank ' + result.ranks[1] + '.</p>';
+      result.representatives.map(rep => '<li>' + formula(rep.map(i => mid[i]).join(' + ')) + '</li>').join('') + '</ol>';
+    html += '<details><summary>Matrix dimensions and nonzero entries</summary><p>Incoming matrix ' + formula(mid.length+' × '+prev.length) +
+      ', rank ' + result.ranks[0] + '. Outgoing matrix ' + formula(next.length+' × '+mid.length) + ', rank ' + result.ranks[1] + '.</p>';
     for (const [i, col] of result.columns[0].entries()) {
       if (i === 8) break;
-      html += '<div class="ad-word">d' + esc(prev[i]) + ' = ' + (col.map(j => esc(mid[j])).join(' + ') || '0') + '</div>';
+      html += '<div class="ad-word">' + formula('d'+prev[i]+' = '+(col.map(j=>mid[j]).join(' + ') || '0')) + '</div>';
     }
     html += '<p>The first eight incoming columns are shown above. Both complete matrices are included in the download.</p></details>';
-    if (index) html += '<p>Lin–Wang–Xu E₂ dimension ' + chartValue(index.get(cellKey(t-s,s)),2) + ' · cobar dimension ' + result.dimension + '</p>';
+    if (index) html += '<p>Lin–Wang–Xu '+tex('E_2')+' dimension ' + chartValue(index.get(cellKey(t-s,s)),2) + ' · cobar dimension ' + result.dimension + '</p>';
     el('ad-cobar-result').innerHTML = html;
     cobarResult = result;
     el('ad-export-cobar').hidden = false;
@@ -353,7 +375,7 @@ el('ad-resolve').onclick = async () => {
     const {minStem,maxStem,minFiltration,maxFiltration} = result.coverage;
     const cells = new Map(result.cells.map(({stem,s,dim}) => [cellKey(stem,s),dim]));
     const stems = Array.from({length:maxStem-minStem+1}, (_,i) => minStem+i);
-    let table = '<table><caption>' + esc(result.module) + ' · E₂ dimension (𝔽' + sub(result.prime) + ')</caption><thead><tr><th>s ∖ n</th>' +
+    let table = '<table><caption>' + esc(result.module) + ' · '+tex('E_2')+' dimension ('+tex('\\mathbb{F}_{'+result.prime+'}')+')</caption><thead><tr><th>'+tex('s\\backslash n')+'</th>' +
       stems.map(n => '<th scope="col">' + n + '</th>').join('') + '</tr></thead><tbody>';
     for (let f = maxFiltration; f >= minFiltration; f--) {
       table += '<tr><th scope="row">' + f + '</th>' + stems.map(n => {
@@ -387,9 +409,9 @@ async function initMassProg() {
     const cobar = s>t ? 0 : computeCobar(s,t).dimension;
     const rows = ['Complex','Real'].map(field=>'<tr><th scope="row">'+field+' motivic</th>'+
       [-1,0,1,2].map(w=>'<td>'+dimension(field,w)+'</td>').join('')+'</tr>');
-    el('mass-result').innerHTML = '<p><b>Classical E₂ dimension '+classical+'</b> · Cobar dimension '+cobar+' · Stem '+(t-s)+'</p>'+
-      '<table><caption>Motivic E₂ dimensions at (s,t) = ('+s+', '+t+')</caption><thead><tr><th>Base</th>'+
-      [-1,0,1,2].map(w=>'<th scope="col">w = '+w+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+    el('mass-result').innerHTML = '<p><b>Classical '+tex('E_2')+' dimension '+classical+'</b> · Cobar dimension '+cobar+' · Stem '+(t-s)+'</p>'+
+      '<table><caption>Motivic '+tex('E_2')+' dimensions at '+tex('(s,t)=('+s+','+t+')')+'</caption><thead><tr><th>Base</th>'+
+      [-1,0,1,2].map(w=>'<th scope="col">'+tex('w='+w)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
   }
   el('mass-s').onchange = display;
   el('mass-t').onchange = display;

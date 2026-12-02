@@ -14,7 +14,12 @@ export function chartValue(cell, page) {
   return cell[2].length;
 }
 
-export function chartSvg(index, {left, bottom, stem, s, page, r}, maxT = 261) {
+export function pageChange(cell,page) {
+  const before=chartValue(cell,page), after=chartValue(cell,page+1);
+  return {after,loss:before===null||after===null?null:before-after};
+}
+
+export function chartSvg(index, {left, bottom, stem, s, page, r, compare=false}, maxT = 261) {
   const width = 800, height = 350;
   const x = n => 47 + (n - left) * 36.7;
   const y = f => 310 - (f - bottom) * 23.5;
@@ -46,11 +51,15 @@ export function chartSvg(index, {left, bottom, stem, s, page, r}, maxT = 261) {
       arrows.push('<path class="ad-arrow" marker-end="url(#ad-arrowhead)" d="M' + x(n) + ' ' + y(f) + 'L' + end.join(' ') + '"/>');
     }
     const selected = n === stem && f === s;
-    const aria = 'stem ' + n + ', filtration ' + f + ', ' + (dim === null ? 'undetermined' : 'dimension ' + dim);
+    const change=compare?pageChange(cell,page):null;
+    const aria = 'stem ' + n + ', filtration ' + f + ', ' + (dim === null ? 'undetermined' : 'dimension ' + dim)+
+      (change?', next page '+(change.after??'undetermined'):'');
+    const comparison=!change||change.loss===0?'':change.loss===null?
+      '<circle class="ad-change-pending" r="12"/>':'<rect class="ad-change-loss" x="-11" y="-10" width="22" height="20" rx="4"/>';
     const mark = dim === null ? '<text class="unknown" y="4">?</text>'
       : dim === 1 ? '<circle class="single" r="3.8"/>'
       : '<circle class="multiple" r="8.4"/><text class="dim-label" y="3.8">' + dim + '</text>';
-    dots.push('<g class="ad-cell' + (selected ? ' selected' : '') + '" transform="translate(' + x(n) + ' ' + y(f) + ')" data-n="' + n + '" data-s="' + f + '" role="button" tabindex="' + (selected ? '0' : '-1') + '" aria-label="' + aria + '"><title>' + aria + '</title><rect x="-14" y="-11" width="28" height="22" fill="transparent"/>' + (selected ? '<circle class="ring" r="10"/>' : '') + mark + '</g>');
+    dots.push('<g class="ad-cell' + (selected ? ' selected' : '') + '" transform="translate(' + x(n) + ' ' + y(f) + ')" data-n="' + n + '" data-s="' + f + '" role="button" tabindex="' + (selected ? '0' : '-1') + '" aria-label="' + aria + '"><title>' + aria + '</title><rect x="-14" y="-11" width="28" height="22" fill="transparent"/>' + comparison + (selected ? '<circle class="ring" r="9"/>' : '') + mark + '</g>');
   }
   return '<svg class="ad-svg" viewBox="0 0 ' + width + ' ' + height + '" role="group" aria-label="Adams chart with stem on the horizontal axis and filtration on the vertical axis"><defs><pattern id="ad-outside" patternUnits="userSpaceOnUse" width="7" height="7"><path class="grid" d="M0 7L7 0"/></pattern><marker id="ad-arrowhead" markerWidth="5" markerHeight="5" refX="4.5" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5z"/></marker></defs>' + grid.join('') + arrows.join('') + dots.join('') + '</svg>';
 }

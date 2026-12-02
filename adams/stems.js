@@ -1,3 +1,5 @@
+import {formula,tex,marked} from './tex.js';
+
 // Convert an explicit primary presentation to invariant factors. A row such
 // as [2,2,4,9] represents cyclic summand orders, never exponents.
 export function assemble(orders) {
@@ -96,43 +98,43 @@ export function groupText(orders) {
 
 export function resultHtml(result) {
   const {n,kind} = result;
-  const symbol = '<math aria-label="stable stem ' + n + '"><msubsup><mi>π</mi><mn>' + n + '</mn><mi>S</mi></msubsup></math>';
+  const symbol = 'π_{'+n+'}^{S}';
   if (kind === 'outside') return '<h2 class="stem-output-heading">Stem ' + n + '</h2><p>The integral tables in this edition cover stems 1–90.</p>' +
-    (n===126 ? '<p>At the prime 2, h₆² detects a Kervaire invariant one class in this stem. The theorem determines this class. The full integral group is outside the table. <a href="https://arxiv.org/abs/2412.10879">Lin–Wang–Xu, Theorem 1.4</a></p>' : '') +
+    (n===126 ? '<p>At the prime 2, '+tex('h_6^2')+' detects a Kervaire invariant one class in this stem. The theorem determines this class. The full integral group is outside the table. <a href="https://arxiv.org/abs/2412.10879">Lin–Wang–Xu, Theorem 1.4</a></p>' : '') +
     (n<=126 ? '<a href="#sphere-chart" data-view-stem="' + n + '">Inspect this stem in the Adams chart</a>' : '');
   if (kind === 'degree' || kind === 'connective') return '<p class="stem-result-label">Integral stable group</p><div class="stem-formula">' +
-    symbol + ' ≅ ' + (kind === 'degree' ? 'ℤ' : '0') + '</div><p>' + (kind==='degree' ?
-    'The degree of a stable self-map of the sphere gives the isomorphism. At p = 2, the infinite h₀ tower records the filtration of ℤ₂.' :
+    formula(symbol + ' ≅ ' + (kind === 'degree' ? 'ℤ' : '0')) + '</div><p>' + (kind==='degree' ?
+    marked('The degree of a stable self-map of the sphere gives the isomorphism. At $p=2$, the infinite $h_0$ tower records the filtration of $\\mathbb{Z}_2$.') :
     'The sphere spectrum is connective, so every negative stable stem vanishes.') + '</p>';
   const ambiguous = result.alternatives.length > 1;
   const answers = result.alternatives.map((alt,i) => '<div class="stem-answer">' +
     (ambiguous ? '<p class="stem-result-label">Compatible alternative '+(i+1)+'</p>' : '') +
-    '<div class="stem-formula">' + symbol + ' ≅ ' + groupText(alt.invariants) + '</div>' +
-    '<div class="stem-factors">' + alt.primary.map(([p,orders])=>'<div><span>p = '+p+'</span><b>'+groupText(orders)+'</b></div>').join('') +
+    '<div class="stem-formula">' + formula(symbol+' ≅ '+groupText(alt.invariants)) + '</div>' +
+    '<div class="stem-factors">' + alt.primary.map(([p,orders])=>'<div><span>'+tex('p='+p)+'</span><b>'+formula(groupText(orders))+'</b></div>').join('') +
     '<div><span>Group order</span><b>'+BigInt(alt.order).toLocaleString('en-US')+'</b></div></div></div>').join('');
   let evidence = 'The invariant factors combine the primary cyclic summands by the Chinese remainder theorem. ';
   if (kind === 'tower') {
     const tower = result.tower;
-    evidence = tower.length ? 'The permanent 2-primary tower has filtration ' + tower.map(t=>t.s).join(', ') + '. Multiplication by h₀ lifts doubling. The ' +
+    evidence = tower.length ? 'The permanent 2-primary tower has filtration ' + tower.map(t=>t.s).join(', ') + '. Multiplication by '+tex('h_0')+' lifts doubling. The ' +
       tower.length + (tower.length === 1 ? ' graded piece gives' : ' graded pieces give') + ' a cyclic summand of order ' + (2**tower.length) + '. ' :
       'There are no 2-primary classes in this stem. ';
     evidence += 'The low-stem computation supplies completeness and permanence. Odd-primary orders come from the integral tables. <a href="https://doi.org/10.1017/CBO9780511626289">McCleary, §§9.5–9.6</a>. ';
   }
-  if (result.supplement) evidence += (n===70 || n===71 ? 'The corrected 2-primary v₁-torsion replaces the original column. ' :
+  if (result.supplement) evidence += (n===70 || n===71 ? 'The corrected 2-primary '+tex('v_1')+'-torsion replaces the original column. ' :
     'The complete 2-primary component is confirmed independently. ') + '<a href="'+result.supplement+'">Burklund–Isaksen–Xu, '+(n<=71?'§1.2':'Theorem 1.1')+'</a>. ';
-  if (result.pageBound) evidence += 'This page derives a restriction on the published alternatives. The dimensions on E'+(n===85?'₁₃':'₁₀')+' sum to ' +
-    result.pageBound.exponent + ' in this stem. The Adams vanishing line excludes additional groups past t = 261 here (McCleary, Theorem 9.43). Thus 2^' +
-    result.pageBound.exponent + ' bounds the order of the 2-primary abutment. ' +
+  if (result.pageBound) evidence += 'This page derives a restriction on the published alternatives. The dimensions on '+tex('E_{'+(n===85?13:10)+'}')+' sum to ' +
+    result.pageBound.exponent + ' in this stem. The Adams vanishing line excludes additional groups past '+tex('t=261')+' here (McCleary, Theorem 9.43). Thus ' +
+    tex('2^{'+result.pageBound.exponent+'}') + ' bounds the order of the 2-primary abutment. ' +
     (n===85 ? 'At filtration 26 the two independent incoming level-4 rows span the bidegree, even though one preimage is unspecified. Two group structures have the surviving order. ' :
       'Only one of the two tabulated orders fits. ') + '<a href="' +
     result.pageBound.source+'">Lin–Wang–Xu data</a>. ';
-  return '<p class="stem-result-label">' + (ambiguous?'Integral group · candidates in the cited tables':result.pageBound?'Integral group · derived from the E₁₀ bound':'Integral stable group') +
+  return '<p class="stem-result-label">' + (ambiguous?'Integral group · candidates in the cited tables':result.pageBound?'Integral group · derived from the '+tex('E_{10}')+' bound':'Integral stable group') +
     '</p>' + answers + '<details class="stem-derivation"><summary>How this group is reconstructed</summary><p>' + evidence + sourceLink + '</p>' +
-    (kind === 'tower' && result.tower.length ? '<p class="stem-chain">' + result.tower.map(x=>'<code>'+x.monomial+'</code>').join(' <span>· h₀ ⟶</span> ')+'</p>'+
+    (kind === 'tower' && result.tower.length ? '<p class="stem-chain">' + result.tower.map(x=>formula(x.monomial)).join(' '+tex('\\xrightarrow{h_0}')+' ')+'</p>'+
       '<p>In cyclic coordinates, the inclusion in each filtration sequence is multiplication by two and the quotient map is reduction modulo two.</p><ul>'+
       result.tower.map(({s},i)=>{
         const size = 2**(result.tower.length-i);
-        return '<li>F<sup>'+s+'</sup> &nbsp; 0 → '+(size===2?'0':'ℤ/'+(size/2))+' → ℤ/'+size+' → ℤ/2 → 0</li>';
+        return '<li>'+formula('F^{'+s+'}\\colon\\quad 0 → '+(size===2?'0':'ℤ/'+(size/2))+' → ℤ/'+size+' → ℤ/2 → 0')+'</li>';
       }).join('')+'</ul>' : '') +
     '<p>For each prime, sort the cyclic orders in increasing order. Pad the shorter lists with 1 on the left. Multiplying aligned entries gives invariant factors with each dividing the next. The primary splitting and any published alternatives are retained in the export.</p></details>' +
     '<a class="stem-chart-link" href="#sphere-chart" data-view-stem="'+n+'">Adams chart</a> · <a class="stem-chart-link" href="#page-trace" data-view-stem="'+n+'">Trace the pages of stem '+n+'</a>';
