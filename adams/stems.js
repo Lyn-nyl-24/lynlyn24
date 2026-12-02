@@ -96,12 +96,12 @@ export function groupText(orders) {
   return runs.map(([n,k])=>k===1?'ℤ/'+n:'(ℤ/'+n+')<sup>'+k+'</sup>').join(' ⊕ ');
 }
 
-export function resultHtml(result) {
+export function resultHtml(result,{chartLinks=true}={}) {
   const {n,kind} = result;
   const symbol = 'π_{'+n+'}^{S}';
   if (kind === 'outside') return '<h2 class="stem-output-heading">Stem ' + n + '</h2><p>The integral tables in this edition cover stems 1–90.</p>' +
     (n===126 ? '<p>At the prime 2, '+tex('h_6^2')+' detects a Kervaire invariant one class in this stem. The theorem determines this class. The full integral group is outside the table. <a href="https://arxiv.org/abs/2412.10879">Lin–Wang–Xu, Theorem 1.4</a></p>' : '') +
-    (n<=126 ? '<a href="#sphere-chart" data-view-stem="' + n + '">Inspect this stem in the Adams chart</a>' : '');
+    (chartLinks && n<=126 ? '<a href="#sphere-chart" data-view-stem="' + n + '">Inspect this stem in the Adams chart</a>' : '');
   if (kind === 'degree' || kind === 'connective') return '<p class="stem-result-label">Integral stable group</p><div class="stem-formula">' +
     formula(symbol + ' ≅ ' + (kind === 'degree' ? 'ℤ' : '0')) + '</div><p>' + (kind==='degree' ?
     marked('The degree of a stable self-map of the sphere gives the isomorphism. At $p=2$, the infinite $h_0$ tower records the filtration of $\\mathbb{Z}_2$.') :
@@ -137,5 +137,5 @@ export function resultHtml(result) {
         return '<li>'+formula('F^{'+s+'}\\colon\\quad 0 → '+(size===2?'0':'ℤ/'+(size/2))+' → ℤ/'+size+' → ℤ/2 → 0')+'</li>';
       }).join('')+'</ul>' : '') +
     '<p>For each prime, sort the cyclic orders in increasing order. Pad the shorter lists with 1 on the left. Multiplying aligned entries gives invariant factors with each dividing the next. The primary splitting and any published alternatives are retained in the export.</p></details>' +
-    '<a class="stem-chart-link" href="#sphere-chart" data-view-stem="'+n+'">Adams chart</a> · <a class="stem-chart-link" href="#page-trace" data-view-stem="'+n+'">Trace the pages of stem '+n+'</a>';
+    (chartLinks?'<a class="stem-chart-link" href="#sphere-chart" data-view-stem="'+n+'">Adams chart</a> · <a class="stem-chart-link" href="#page-trace" data-view-stem="'+n+'">Trace the pages of stem '+n+'</a>':'');
 }

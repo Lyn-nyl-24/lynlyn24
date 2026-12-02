@@ -1,0 +1,261 @@
+import {createAtlas} from './atlas-data.js';
+import {mountComputeDrawer} from './compute-drawer.js';
+import {mountPlot} from './atlas-plot.js';
+import {integralValue,positionHtml,differentialHtml,subscript} from './atlas-view.js';
+import {exactHtml} from './atlas-exact.js';
+import {stableGroup,resultHtml} from './stems.js';
+import {transition} from './trace.js';
+import {tex} from './tex.js';
+
+const el=id=>document.getElementById('atlas-'+id);
+const root=document.getElementById('atlas');
+const initial=new URLSearchParams(location.search);
+const perBatch=24;
+const allowedModes=['page','tower','moore'];
+const integer=(raw,min,max,fallback)=>{
+  if(raw===null||!/^\d+$/.test(raw)) return fallback;
+  const value=Number(raw);
+  return value>=min&&value<=max?value:fallback;
+};
+
+async function dataFile(name) {
+  const response=await fetch(new URL(name,import.meta.url));
+  if(!response.ok) throw new Error('HTTP '+response.status);
+  return response.json();
+}
+
+async function start() {
+  const [sphere,table]=await Promise.all([dataFile('sphere.json'),dataFile('stable-stems.json')]);
+  const atlas=createAtlas(sphere);
+  mountComputeDrawer(el('compute'),()=>atlas.index);
+  const maxStem=sphere.maxStem, maxPage=sphere.lastPage;
+  const valid=(n,s)=>Number.isInteger(n)&&Number.isInteger(s)&&n>=0&&n<=maxStem&&s>=0&&n+s<=sphere.maxT;
+  const state={n:7,s:1,page:2,filter:'page',scope:'all',zeros:false,batch:0,record:null,cellOpen:false,end:'source',mode:'page',m:2};
+  const firstFiltration=(n,page)=>sphere.cells.find(cell=>cell[0]===n&&atlas.dimension(n,cell[1],page)!==0)?.[1]??0;
+  const previousGuide=initial.get('study');
+  const previousExample=integer(initial.get('example'),0,maxStem,null);
+  state.n=integer(initial.get('stem'),0,maxStem,previousExample??integer(initial.get('n'),0,maxStem,7));
+  state.page=integer(initial.get('page'),2,maxPage,previousGuide==='differential'&&state.n===84?3:2);
+  state.s=integer(initial.get('s'),0,sphere.maxT-state.n,firstFiltration(state.n,state.page));
+  if(previousGuide==='tower'&&!initial.has('s')) {
+    const level=stableGroup(state.n,table,sphere).tower?.[integer(initial.get('frame'),0,10,0)];
+    if(level) state.s=level.s;
+  }
+  const validFilters=['page','all',...atlas.lengths.map(String)];
+  if(validFilters.includes(initial.get('length'))) state.filter=initial.get('length');
+  if(initial.get('scope')==='stem') state.scope='stem';
+  state.zeros=initial.get('zeros')==='1';
+  state.cellOpen=initial.get('cell')==='1';
+  if(allowedModes.includes(initial.get('sequence'))) state.mode=initial.get('sequence');
+  state.m=integer(initial.get('m'),2,1000,2);
+  for(const r of atlas.lengths) el('filter').add(new Option('d'+subscript(r),String(r)));
+
+  let displayed=[], selectedStemRow=null;
+  const plot=mountPlot(el('plot'),sphere,{
+    onSelect:(n,s)=>{pickCell(n,s,true);},
+    onEdge:edge=>chooseRecord(edge.records[0],'source',true),
+  });
+
+  function saveView() {
+    const url=new URL(location.href);
+    for(const key of ['study','example','frame','worked','n']) url.searchParams.delete(key);
+    for(const [key,value] of Object.entries({stem:state.n,s:state.s,page:state.page,length:state.filter==='page'?null:state.filter,
+      scope:state.scope==='all'?null:'stem',zeros:state.zeros?'1':null,diff:state.record?.id,cell:state.cellOpen?'1':null,sequence:state.record||state.cellOpen?state.mode:null,
+      end:state.record&&state.end==='target'?'target':null,m:(state.record||state.cellOpen)&&state.mode==='moore'&&state.m!==2?state.m:null})) {
+      if(value==null) url.searchParams.delete(key); else url.searchParams.set(key,value);
+    }
+    history.replaceState(null,'',url);
+  }
+  function filtered() {
+    const r=state.filter==='page'?state.page:state.filter==='all'?undefined:Number(state.filter);
+    return atlas.list({r,stem:state.scope==='stem'?state.n:undefined,includeZero:state.zeros});
+  }
+  function renderList() {
+    displayed=filtered();
+    state.batch=Math.min(state.batch,Math.max(0,Math.ceil(displayed.length/perBatch)-1));
+    const first=state.batch*perBatch, slice=displayed.slice(first,first+perBatch);
+    const buttons=slice.map((record,i)=>{
+      const coords='('+record.source.join(', ')+') → ('+record.target.join(', ')+')';
+      return '<button type="button" data-diff="'+(first+i)+'" aria-controls="atlas-exact" aria-pressed="'+(state.record===record)+'">'+
+        '<span class="ax-diff-coords">'+coords+'</span><span class="ax-diff-eq">'+differentialHtml(record)+'</span></button>';
+    });
+    el('diffs').innerHTML=buttons.length?buttons.join(''):'<p class="ax-empty">No recorded differentials</p>';
+    el('count').textContent=displayed.length.toLocaleString('en-US');
+    el('range').textContent=slice.length?(first+1)+'–'+(first+slice.length)+' / '+displayed.length:'0 / 0';
+    el('prev').disabled=first===0;
+    el('next').disabled=first+perBatch>=displayed.length;
+    el('filter').value=state.filter;el('scope').value=state.scope;el('zeros').checked=state.zeros;
+  }
+  function locateRecord(record) {
+    if(record.status==='zero') state.zeros=true;
+    const pos=filtered().indexOf(record);
+    if(pos>=0) state.batch=Math.floor(pos/perBatch);
+  }
+  function renderExact() {
+    const record=state.record, box=el('exact');
+    box.hidden=!record&&!state.cellOpen;
+    el('inspect').setAttribute('aria-expanded',String(!box.hidden));
+    el('inspect').textContent=box.hidden?'Exact sequences':'Hide sequences';
+    if(box.hidden) return;
+    el('active-equation').innerHTML=record?differentialHtml(record):tex('E_{'+state.page+'}^{'+state.s+','+(state.n+state.s)+'}');
+    el('endpoints').hidden=!record;
+    el('page-limit').hidden=!(record?.r>maxPage);
+    if(record?.r>maxPage) el('page-limit').innerHTML='Differential recorded on '+tex('E_{'+record.r+'}')+'. The chart ends at '+tex('E_{'+maxPage+'}')+'.';
+    if(record) el('endpoints').querySelectorAll('button').forEach(button=>{
+      const point=record[button.dataset.endpoint];
+      button.textContent=(button.dataset.endpoint==='source'?'Source ':'Target ')+'('+point.join(', ')+')';
+      button.setAttribute('aria-pressed',String(button.dataset.endpoint===state.end));
+    });
+    box.querySelectorAll('[data-sequence]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sequence===state.mode)));
+    el('multiplier-label').hidden=state.mode!=='moore';
+    el('multiplier').value=state.m;
+    el('exact-body').innerHTML=exactHtml({record,position:[state.n,state.s],page:state.page,endpoint:state.end,mode:state.mode,atlas,sphere,table,multiplier:state.m});
+  }
+  function render({center=false,scrollStem=false}={}) {
+    const {n,s,page,record}=state;
+    const cell=atlas.index.get(n+','+s);
+    const step=transition(sphere,cell,Math.min(page,12));
+    el('title').innerHTML=tex('E_{'+page+'}^{s,t}');
+    el('cell').innerHTML=positionHtml(n,s,page,atlas.dimension(n,s,page),step?.[page===13?4:0],cell?.[2]??[]);
+    const group=stableGroup(n,table,sphere);
+    el('group').innerHTML=tex('\\pi_{'+n+'}^{S}')+(group.kind==='outside'?' <small>Outside integral table</small>':
+      '<span class="ax-iso">'+tex('\\cong')+'</span>'+integralValue(group));
+    el('stem').value=n;
+    selectedStemRow?.setAttribute('aria-pressed','false');
+    selectedStemRow=el('stems').querySelector('[data-stem="'+n+'"]');
+    if(selectedStemRow) {
+      selectedStemRow.setAttribute('aria-pressed','true');
+      if(scrollStem) {
+        const list=el('stems');
+        const delta=selectedStemRow.getBoundingClientRect().top-list.getBoundingClientRect().top;
+        if(delta<0||delta+selectedStemRow.offsetHeight>list.clientHeight) list.scrollTop+=delta-list.clientHeight/2;
+      }
+    }
+    root.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.page)===page)));
+    const edge=record?.status==='known'&&record.r===page?record:null;
+    plot.update({page,edges:atlas.edges(page),selected:[n,s],highlightStem:n,activeEdge:edge});
+    if(center) plot.focus(n,s);
+    renderList();renderExact();saveView();
+  }
+  function pickCell(n,s,inspect) {
+    if(!valid(n,s)) return;
+    state.n=n;state.s=s;state.record=null;state.batch=0;
+    if(inspect) {
+      const matches=atlas.list({r:state.page,stem:n,s,includeZero:state.zeros});
+      const record=matches.find(x=>x.status==='known')??matches[0];
+      if(record) {
+        state.filter=state.filter==='all'?'all':'page';
+        chooseRecord(record,record.source[0]===n?'source':'target',false);
+        return;
+      }
+    }
+    render({center:true,scrollStem:true});
+  }
+  function chooseRecord(record,end='source',scroll=false) {
+    if(!record) return;
+    state.record=record;state.cellOpen=false;state.end=end;
+    state.page=Math.min(maxPage,record.r);
+    if(record.r>maxPage && state.filter==='page') state.filter=String(record.r);
+    let point=record[end];
+    if(!valid(...point)) point=record[end==='source'?'target':'source'];
+    if(valid(...point)) [state.n,state.s]=point;
+    locateRecord(record);
+    render({center:true,scrollStem:true});
+    if(scroll) {
+      el('exact').focus({preventScroll:true});
+      if(matchMedia('(max-width:780px)').matches) el('exact').scrollIntoView({block:'start'});
+    }
+  }
+  function worked(n,s,r,mode,scroll=true) {
+    state.n=n;state.s=s;state.page=r;state.filter='page';state.mode=mode;
+    const entries=atlas.list({r,stem:n,s});
+    const record=entries.find(x=>x.status==='known')??entries[0];
+    if(record) chooseRecord(record,record.source[0]===n?'source':'target');
+    else pickCell(n,s,false);
+    if(scroll) {
+      const url=new URL(location.href);
+      url.hash='atlas';
+      history.replaceState(null,'',url);
+      root.scrollIntoView({block:'start'});
+      if(record) el('exact').focus({preventScroll:true});
+    }
+  }
+
+  root.addEventListener('click',event=>{
+    const button=event.target.closest('button');
+    if(!button) return;
+    if(button.hasAttribute('data-page')) {
+      state.page=Number(button.dataset.page);state.record=null;state.batch=0;
+      if(state.filter!=='all') state.filter='page';
+      render();return;
+    }
+    if(button.hasAttribute('data-stem')) {
+      const n=Number(button.dataset.stem);pickCell(n,firstFiltration(n,state.page),false);return;
+    }
+    if(button.hasAttribute('data-diff')) {chooseRecord(displayed[Number(button.dataset.diff)],'source',true);return;}
+    if(button.hasAttribute('data-sequence')) {state.mode=button.dataset.sequence;renderExact();saveView();return;}
+    if(button.hasAttribute('data-endpoint')) {chooseRecord(state.record,button.dataset.endpoint);return;}
+    switch(button.id) {
+      case 'atlas-inspect':
+        state.cellOpen=el('exact').hidden;state.record=null;state.end='source';
+        render();if(state.cellOpen) el('exact').focus({preventScroll:true});break;
+      case 'atlas-group-open':
+        el('group-title').textContent='Stem '+state.n;
+        el('group-body').innerHTML=resultHtml(stableGroup(state.n,table,sphere),{chartLinks:false})+'<p><a href="calculations/?n='+state.n+'#stable-stems">Calculation and data export</a></p>';
+        el('group-dialog').showModal();
+        break;
+      case 'atlas-group-close':el('group-dialog').close();break;
+      case 'atlas-zoom-in':plot.zoom(1.4);break;
+      case 'atlas-zoom-out':plot.zoom(1/1.4);break;
+      case 'atlas-fit':plot.fit();break;
+      case 'atlas-reset':plot.reset();break;
+      case 'atlas-close':state.record=null;state.cellOpen=false;render();el('plot').querySelector('svg')?.focus({preventScroll:true});break;
+      case 'atlas-prev':case 'atlas-next':
+        state.batch+=button.id==='atlas-next'?1:-1;renderList();el('diffs').scrollTop=0;break;
+    }
+  });
+  el('group-dialog').addEventListener('click',event=>{
+    if(event.target!==el('group-dialog')) return;
+    const rect=el('group-dialog').getBoundingClientRect();
+    if(event.clientX<rect.left || event.clientX>rect.right || event.clientY<rect.top || event.clientY>rect.bottom) el('group-dialog').close();
+  });
+  function goToStem() {
+    if(!el('stem').reportValidity()) return;
+    const n=el('stem').valueAsNumber;pickCell(n,firstFiltration(n,state.page),false);
+  }
+  el('go').addEventListener('click',goToStem);
+  el('stem').addEventListener('keydown',event=>{
+    if(event.key==='Enter') {event.preventDefault();goToStem();}
+  });
+  el('filter').onchange=()=>{
+    state.filter=el('filter').value;state.record=null;state.batch=0;
+    if(!['all','page'].includes(state.filter)&&Number(state.filter)<=maxPage) state.page=Number(state.filter);
+    render();
+  };
+  el('scope').onchange=()=>{state.scope=el('scope').value;state.batch=0;renderList();saveView();};
+  el('zeros').onchange=()=>{
+    state.zeros=el('zeros').checked;state.batch=0;
+    if(!state.zeros&&state.record?.status==='zero') state.record=null;
+    render();
+  };
+  el('multiplier').onchange=()=>{
+    if(el('multiplier').reportValidity()) {state.m=el('multiplier').valueAsNumber;renderExact();saveView();}
+  };
+  document.querySelectorAll('[data-worked]').forEach(link=>link.addEventListener('click',event=>{
+    if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+    event.preventDefault();
+    const [n,s,r,mode]=link.dataset.worked.split(',');
+    worked(+n,+s,+r,mode);
+  }));
+  const shared=atlas.records.find(record=>record.id===initial.get('diff'));
+  if(shared) chooseRecord(shared,initial.get('end')==='target'?'target':'source');
+  else if(initial.get('worked')==='1'||previousGuide==='differential') worked(state.n,state.s,state.page,state.mode,false);
+  else render({center:true,scrollStem:true});
+  root.dataset.ready='true';
+}
+
+el('theme').onclick=()=>document.querySelector('.site-header .theme-button')?.click();
+start().catch(error=>{
+  el('status').textContent='Chart unavailable · '+error.message;
+  el('status').hidden=false;
+});

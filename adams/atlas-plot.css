@@ -1,0 +1,48 @@
+.atlas-plot {
+  position:relative;
+  min-width:0;
+  min-height:9rem;
+  overflow:hidden;
+  color:var(--ink);
+  background:var(--paper);
+  isolation:isolate;
+}
+.atlas-plot > svg {
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  user-select:none;
+  touch-action:none;
+  cursor:grab;
+}
+.atlas-plot > svg:focus {outline:0}
+.atlas-plot > svg:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+.atlas-plot.ap-panning svg,.atlas-plot.ap-panning svg * {cursor:grabbing}
+.atlas-plot .ap-major,.atlas-plot .ap-minor,.atlas-plot .ap-hatch,
+.atlas-plot .ap-border,.atlas-plot .ap-arrow,.atlas-plot .ap-edge-hit {fill:none}
+.atlas-plot .ap-major {stroke:color-mix(in srgb,var(--ink) 15%,var(--paper));stroke-width:.85}
+.atlas-plot .ap-minor {stroke:color-mix(in srgb,var(--ink) 8%,var(--paper));stroke-width:.65}
+.atlas-plot .ap-border {stroke:color-mix(in srgb,var(--ink) 47%,var(--paper));stroke-width:.9}
+.atlas-plot .ap-hatch {stroke:color-mix(in srgb,var(--ink) 15%,var(--paper));stroke-width:.8}
+.atlas-plot .ap-stem-band {fill:color-mix(in srgb,var(--accent) 8%,transparent);pointer-events:none}
+.atlas-plot .ap-ticks {fill:var(--muted);font:11px var(--mono,monospace);font-variant-numeric:tabular-nums}
+.atlas-plot .ap-axis {fill:var(--ink);font:13px var(--serif,serif)}
+.atlas-plot .ap-cell,.atlas-plot .ap-edge {cursor:pointer}
+.atlas-plot .ap-cell .ap-dot {fill:var(--ink)}
+.atlas-plot .ap-cell:hover .ap-dot,.atlas-plot .ap-cell.is-picked .ap-dot {fill:var(--accent)}
+.atlas-plot .ap-ring {fill:var(--paper);stroke:var(--accent);stroke-width:1.65}
+.atlas-plot .ap-hit {fill:transparent}
+.atlas-plot .ap-many,.atlas-plot .ap-zero,.atlas-plot .ap-unknown {fill:var(--paper);stroke:var(--ink);stroke-width:1}
+.atlas-plot .ap-zero {stroke-dasharray:2 1.5}
+.atlas-plot .ap-question,.atlas-plot .ap-count {fill:var(--ink);text-anchor:middle;font:600 11px var(--mono,monospace)}
+.atlas-plot .ap-arrow {stroke:var(--accent);stroke-width:1.2;pointer-events:none}
+.atlas-plot .ap-edge.is-active .ap-arrow,.atlas-plot .ap-edge:hover .ap-arrow {stroke-width:2.35}
+.atlas-plot .ap-edge-hit {stroke:transparent;stroke-width:9;pointer-events:stroke}
+.atlas-plot .ap-tip {fill:var(--accent)}
+.atlas-plot .ap-ticks,.atlas-plot .ap-axis,.atlas-plot .ap-border {pointer-events:none}
+@media (max-width:460px) {
+  .atlas-plot .ap-ticks {font-size:10px}
+  .atlas-plot .ap-axis {font-size:12px}
+}
