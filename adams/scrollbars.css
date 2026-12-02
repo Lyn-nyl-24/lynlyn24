@@ -35,8 +35,26 @@
       scrollbar-color: var(--ad-scroll-hover) transparent;
     }
   }
+  .ax-stem-list, .ax-diff-list {scrollbar-gutter: stable}
 }
 
 .ax-stem-list, .ax-diff-list, #atlas-exact, #atlas-cohomology, .ax-compute-table, .ad-table {
-  scroll-padding: .35rem;
+  scroll-padding: .5rem;
+}
+
+/* The two local covers hide the edge shadows when that end of the list is reached. */
+@media (forced-colors: none) {
+  .ax-index :is(.ax-stem-list, .ax-diff-list) {
+    --edge-shadow: color-mix(in srgb, var(--ink) 13%, transparent);
+    background:
+      linear-gradient(var(--ax-surface) 50%, transparent) top / 100% 1.1rem local,
+      linear-gradient(transparent, var(--ax-surface) 50%) bottom / 100% 1.1rem local,
+      linear-gradient(var(--edge-shadow), transparent) top / 100% .4rem scroll,
+      linear-gradient(transparent, var(--edge-shadow)) bottom / 100% .4rem scroll;
+    background-repeat: no-repeat;
+    background-color: var(--ax-surface);
+  }
+}
+.ax-family-picker nav, #atlas-group-dialog {
+  overscroll-behavior: contain;
 }

@@ -178,6 +178,14 @@ body #atlas {padding-inline:clamp(.75rem,2.8vw,3rem);font-family:var(--ax-ui)}
 #atlas :is(a,button,summary,select,input):focus-visible, #atlas-math a:focus-visible {
   outline:2px solid var(--accent);outline-offset:1px;
 }
+#atlas .ax-tabs button:focus-visible, #atlas .ax-index :is(.ax-stem-list,.ax-diff-list) button:focus-visible {
+  outline-offset:-3px;
+}
+#atlas .ax-family-picker nav {scroll-padding-block:.5rem}
+#atlas .ax-chart-head .ax-plot-tools {
+  align-items:center;border-inline-start:1px solid var(--ax-faint);padding-inline-start:.4rem;
+}
+#atlas .ax-chart-head .ax-plot-tools .ax-icon:nth-child(3) {margin-inline-start:0}
 body #atlas-math {margin-top:clamp(3rem,6.5vw,6.5rem);row-gap:0}
 body #atlas-math section {padding-block:clamp(1.25rem,2.6vw,2.1rem)}
 body #atlas-math h2 {font-size:clamp(2.4rem,3.8vw,3.8rem)}
@@ -230,6 +238,24 @@ body #atlas-math p {line-height:1.75}
   #atlas .ax-index .ax-stems {height:14rem}
   #atlas .ax-index .ax-differentials {height:18rem}
   #atlas .ax-chart .ax-readout #atlas-cell {min-height:2.25rem}
+}
+@media(pointer:coarse) {
+  #atlas .ax-family-section a, #atlas .ax-family-picker>summary,
+  #atlas .ax-index .ax-stem-list button, #atlas .ax-index .ax-diff-list button {
+    min-height:2.75rem;box-sizing:border-box;
+  }
+  #atlas .ax-family-section a {display:flex;align-items:center}
+  #atlas .ax-index .ax-stem-list button {align-items:center}
+  #atlas .ax-pages .ax-tabs button {min-height:2.75rem}
+  #atlas .ax-chart-head .ax-plot-tools .ax-icon {width:2.75rem;height:2.75rem}
+}
+@media(pointer:coarse) and (max-width:520px) {
+  #atlas .ax-chart .ax-chart-head {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.15rem .5rem;
+  }
+  #atlas .ax-chart-head:has(.ax-plot-tools:not([hidden])) .ax-view-switch {grid-area:2/1/3/3;justify-self:stretch;justify-content:stretch;margin:0}
+  #atlas .ax-chart-head .ax-view-switch button {flex:1;min-height:2.5rem}
+  #atlas .ax-chart-head .ax-plot-tools {grid-area:1/2;border-inline-start:0;padding-inline-start:0}
 }
 @media(prefers-reduced-motion:no-preference) {
   #atlas :where(button,select,summary,.ax-reading) {transition:background-color .13s, border-color .13s, color .13s}

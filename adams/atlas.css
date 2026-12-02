@@ -2,6 +2,9 @@
 @import url('./compute-drawer.css');
 @import url('./scrollbars.css');
 @import url('./cohomology.css');
+@import url('./resolution-workbench.css');
+@import url('./resolution-page.css');
+@import url('./select-controls.css');
 @import url('./observatory.css');
 @import url('./theory.css');
 

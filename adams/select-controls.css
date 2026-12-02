@@ -1,0 +1,105 @@
+/* The form value, label, validation and focus all belong to the original select. */
+.ad-select-enabled :is(#atlas, .adams) select:not([multiple]):is(:not([size]),[size="0"],[size="1"]) {
+  appearance:none;
+  padding-inline-end:1.65rem;
+  background-image:linear-gradient(45deg,transparent 39%,var(--muted) 41% 58%,transparent 60%),
+    linear-gradient(135deg,transparent 39%,var(--muted) 41% 58%,transparent 60%);
+  background-position:right .73rem center,right .45rem center;
+  background-size:.3rem .3rem;
+  background-repeat:no-repeat;
+  cursor:pointer;
+}
+.ad-select-enabled :is(#atlas, .adams) select[aria-expanded=true] {
+  border-color:var(--accent);
+  outline:1px solid var(--accent);
+  outline-offset:0;
+}
+.ad-select-enabled :is(#atlas, .adams) select:disabled {cursor:default}
+.ad-select-menu {
+  --picker-surface:color-mix(in srgb,white 75%,var(--paper));
+  --picker-line:color-mix(in srgb,var(--ink) 18%,var(--paper));
+  --picker-hover:color-mix(in srgb,var(--accent) 8%,var(--picker-surface));
+  position:fixed;
+  inset:auto;
+  z-index:100;
+  width:max-content;
+  margin:0;
+  padding:.3rem;
+  box-sizing:border-box;
+  border:1px solid var(--picker-line);
+  border-radius:.75rem;
+  box-shadow:0 2px 4px rgb(0 0 0 / .05),0 9px 28px rgb(0 0 0 / .13);
+  overflow:auto;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+  color:var(--ink);
+  background:var(--picker-surface);
+  font:500 .86rem/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",var(--sans);
+  text-align:start;
+  user-select:none;
+  scroll-padding-block:.3rem;
+}
+:root[data-theme=dark] .ad-select-menu {
+  --picker-surface:color-mix(in srgb,var(--paper) 93%,var(--ink));
+  box-shadow:0 2px 4px rgb(0 0 0 / .25),0 9px 28px rgb(0 0 0 / .4);
+}
+.ad-select-menu::backdrop {background:transparent;pointer-events:none}
+.ad-select-scrim {display:none}
+.ad-select-menu [role=option] {
+  position:relative;
+  min-height:2rem;
+  display:flex;
+  align-items:center;
+  padding:.32rem 1.8rem .32rem .65rem;
+  box-sizing:border-box;
+  border-radius:.45rem;
+  overflow-wrap:anywhere;
+  cursor:pointer;
+}
+.ad-select-menu [role=option][data-active] {background:var(--picker-hover)}
+.ad-select-menu [aria-selected=true] {color:var(--accent);font-weight:650}
+.ad-select-menu [role=option][aria-selected=true]::after {
+  content:"";
+  position:absolute;
+  right:.65rem;
+  top:50%;
+  width:.53rem;
+  height:.27rem;
+  border:solid currentColor;
+  border-width:0 0 1.6px 1.6px;
+  transform:translateY(-65%) rotate(-45deg);
+}
+.ad-select-menu [role=option][aria-disabled=true] {color:var(--muted);opacity:.66;cursor:default}
+.ad-select-menu [role=group] + [role=group] {border-top:1px solid var(--picker-line);margin-top:.25rem;padding-top:.2rem}
+.ad-select-group {
+  color:var(--muted);
+  font-size:.74rem;font-weight:600;
+  padding:.4rem .65rem .25rem;
+}
+.ad-select-caption {display:none}
+@media (pointer:coarse), (max-width:540px) {
+  .ad-select-menu {
+    padding:.35rem .45rem max(.45rem,env(safe-area-inset-bottom));
+    border-radius:1rem;
+    font-size:1rem;
+    box-shadow:0 3px 32px rgb(0 0 0 / .21);
+  }
+  .ad-select-scrim {display:block;position:fixed;inset:0;z-index:99;background:rgb(12 12 18 / .2)}
+  :root[data-theme=dark] .ad-select-scrim {background:rgb(0 0 0 / .35)}
+  .ad-select-menu .ad-select-caption {
+    display:block;position:sticky;top:-.35rem;z-index:1;background:var(--picker-surface);
+    color:var(--muted);font-size:.85rem;font-weight:600;
+    padding:.65rem .7rem .55rem;border-bottom:1px solid var(--picker-line);margin-bottom:.2rem;
+  }
+  .ad-select-menu [role=option] {min-height:2.75rem}
+  .ad-select-menu .ad-select-group {padding-top:.55rem}
+}
+@media (forced-colors:none) {
+  .ad-select-menu {scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 68%,transparent) transparent}
+}
+@media (forced-colors:active) {
+  .ad-select-enabled :is(#atlas, .adams) select {appearance:auto!important}
+  .ad-select-menu {background:Canvas;color:CanvasText;border-color:ButtonText}
+  .ad-select-menu [role=option][data-active] {outline:1px solid Highlight;outline-offset:-1px}
+  .ad-select-menu [role=option][aria-disabled=true] {color:GrayText;opacity:1}
+}

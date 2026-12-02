@@ -1,3 +1,4 @@
+import './family-navigation.js';
 import {cellIndex, cellKey, chartSvg, chartValue, differentialPage, filtrationWindow, stemWindow, pageChange} from './chart.js';
 import {mountComputations,save} from './compute-tools.js';
 import {stableGroup, resultHtml} from './stems.js';

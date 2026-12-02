@@ -28,13 +28,13 @@ function cobarColumns(details,result) {
   draw(true);
 }
 
-export function mountCohomologyPanel(container,sphere,atlas,change,cofiberId) {
+export function mountCohomologyPanel(container,sphere,atlas,change,cofiberId,showComputedPage) {
   const cofiber = cofiberCatalog[cofiberId];
   container.innerHTML='<div class="ch-inputs"><label>Stem <input type="number" min="0" max="'+sphere.maxStem+'" step="1" required data-ch-n></label>'+
     '<label>Filtration <input type="number" min="0" step="1" required data-ch-s></label>'+
     '<button type="button" data-ch-go>Apply</button><label class="ch-method">Method <select data-ch-method>'+
     (cofiber?'<option value="resolution">Minimal resolution</option>':'<option value="cobar">Normalized cobar</option>')+'<option value="differential">Page differential</option></select></label></div>'+
-    '<div class="ch-heading"><h3 data-ch-title></h3><button type="button" data-ch-export>Download calculation</button></div>'+
+    '<div class="ch-heading"><h3 data-ch-title></h3><button type="button" data-ch-page hidden>View computed '+tex('E_2')+' page</button><button type="button" data-ch-export>Download calculation</button></div>'+
     '<p class="ch-context" data-ch-context></p><div class="ch-steps" role="group" aria-label="Calculation step" data-ch-steps>'+
     [['maps','Matrices'],['cycles','Cycles and boundaries'],['quotient','Quotient']].map(([id,label])=>
       '<button type="button" data-ch-step="'+id+'">'+label+'</button>').join('')+
@@ -55,6 +55,7 @@ export function mountCohomologyPanel(container,sphere,atlas,change,cofiberId) {
     if(event.key==='Enter') {event.preventDefault();applyPosition();}
   };
   method.onchange=()=>change({method:method.value,step:'maps'});
+  get('page').onclick=()=>{if(cachedResolution&&result) showComputedPage(cachedResolution,{n:current.n,s:current.s});};
   get('steps').onclick=event=>{
     const step=event.target.closest('[data-ch-step]')?.dataset.chStep;
     if(step) change({step});
@@ -113,7 +114,7 @@ export function mountCohomologyPanel(container,sphere,atlas,change,cofiberId) {
     container.scrollTop=0;
     stem.value=n;constrainFiltration();filtration.value=s;method.value=selected;
     lastKey=key;lastStep='';result=null;inspector=null;
-    get('steps').hidden=true; get('export').hidden=true;
+    get('steps').hidden=true; get('export').hidden=true;get('page').hidden=true;
     container.dataset.method=selected;
     try {
       if(selected==='cobar') renderCobar(n,s,t);
@@ -143,6 +144,7 @@ export function mountCohomologyPanel(container,sphere,atlas,change,cofiberId) {
           controller=null;
         }
         result=resolutionCohomology(cachedResolution,atlas,n,s);
+        get('page').hidden=!showComputedPage;
         get('context').textContent='Computed dimension '+result.dimension+' · Archive dimension '+(result.archiveDimension??'undetermined')+
           (result.agrees?' · Match.':'.');
         get('steps').hidden=false;

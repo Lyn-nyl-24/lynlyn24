@@ -42,7 +42,7 @@ export function mountPlot(element, dataset, callbacks = {}) {
   const events = new AbortController();
   const listen = (el, type, handler, other={}) => el.addEventListener(type, handler, {...other, signal:events.signal});
   element.classList.add('atlas-plot');
-  element.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" tabindex="0" role="group" aria-label="Adams chart" aria-description="Arrow keys select classes. Shift and arrow keys pan. Plus and minus zoom. Control or Command and the scroll wheel zoom. Home resets the view."></svg>';
+  element.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" tabindex="0" role="group" aria-label="Adams chart" aria-description="Arrow keys select a bidegree. Shift and arrow keys pan. Plus and minus zoom. Home resets the view. Scroll sideways or use Shift and the wheel to move through stems. Pinch or use Control or Command and the wheel to zoom."></svg>';
   const svg = element.firstElementChild;
 
   const x = n => pane.x + (n-camera.left)*camera.sx;
@@ -235,11 +235,16 @@ export function mountPlot(element, dataset, callbacks = {}) {
       camera.bottom=pinch.anchor[1]-(pane.y+pane.h-pair.y)/camera.sy;
     } else if (gesture) {
       const dx=p.x-gesture.x, dy=p.y-gesture.y;
-      if (!gesture.drag && Math.hypot(dx,dy)<4) return;
-      if (!gesture.drag && event.pointerType==='touch' && Math.abs(dy)>Math.abs(dx)) return;
+      const touch=event.pointerType==='touch';
+      if (gesture.scrolling || (!gesture.drag && Math.hypot(dx,dy)<(touch?7:4))) return;
+      if (touch && !gesture.drag && Math.abs(dx)<=Math.abs(dy)*1.2) {
+        gesture.scrolling=true;
+        return;
+      }
       gesture.drag=true;
       camera.left=gesture.left-dx/camera.sx;
-      camera.bottom=gesture.bottom+dy/camera.sy;
+      // A single horizontal swipe follows stems at the current filtration.
+      if (!touch) camera.bottom=gesture.bottom+dy/camera.sy;
     } else return;
     fitMode=false;
     element.classList.add('ap-panning');
@@ -256,7 +261,7 @@ export function mountPlot(element, dataset, callbacks = {}) {
       const p=pointers.values().next().value;
       gesture={...p,left:camera.left,bottom:camera.bottom,drag:true};
     } else element.classList.remove('ap-panning');
-    if (event.type!=='pointerup' || paired || !done || done.drag || Math.hypot(final.x-done.x,final.y-done.y)>=5) return;
+    if (event.type!=='pointerup' || paired || !done || done.drag || done.scrolling || Math.hypot(final.x-done.x,final.y-done.y)>=5) return;
     if (done.cell) pick(...done.cell);
     else if (done.edge) {
       if (callbacks.onEdge) callbacks.onEdge(done.edge); else pick(...done.edge.source);
@@ -275,12 +280,27 @@ export function mountPlot(element, dataset, callbacks = {}) {
     if (cell) pick(+cell.dataset.apN,+cell.dataset.apS);
   });
   listen(svg,'wheel',event=>{
-    if (!event.ctrlKey && !event.metaKey) return;
+    const units=event.deltaMode===1?16:event.deltaMode===2?pane.h:1;
+    if (event.ctrlKey || event.metaKey) {
+      event.preventDefault();
+      const p=local(event);
+      zoomAt(Math.exp(clamp(-event.deltaY*units*.0018,-.9,.9)),p.x,p.y);
+      return;
+    }
+    if (event.altKey) return;
+    const sideways=Math.abs(event.deltaX)>Math.abs(event.deltaY)*1.35;
+    if (!sideways && !event.shiftKey) return;
+    const delta=sideways?event.deltaX:event.deltaY;
+    const distance=delta*(event.deltaMode===2?pane.w:units)/camera.sx;
+    const next=clamp(camera.left+distance,-.7,maxN+.7-pane.w/camera.sx);
+    if (Math.abs(next-camera.left)<1e-8) return;
     event.preventDefault();
-    const p=local(event), delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?pane.h:1);
-    zoomAt(Math.exp(clamp(-delta*.0018,-.9,.9)),p.x,p.y);
+    fitMode=false;
+    camera.left=next;
+    schedule();
   },{passive:false});
   listen(svg,'keydown',event=>{
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     const direction={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowDown:[0,-1],ArrowUp:[0,1]}[event.key];
     if (direction) {
       event.preventDefault();

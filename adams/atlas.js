@@ -8,6 +8,7 @@ import {transition} from './trace.js';
 import {tex} from './tex.js';
 import {loadCofiber,cofiberCatalog} from './cofiber-catalog.js';
 import './family-navigation.js';
+import {degreeForResolution} from './resolution-cohomology.js';
 
 const el=id=>document.getElementById('atlas-'+id);
 const root=document.getElementById('atlas');
@@ -30,7 +31,8 @@ async function dataFile(name) {
 async function start() {
   const [sphere,table]=cofiber?[await loadCofiber(cofiber.id),null]:await Promise.all([dataFile('sphere.json'),dataFile('stable-stems.json')]);
   const atlas=createAtlas(sphere);
-  if(!cofiber) mountComputeDrawer(el('compute'),()=>atlas.index);
+  const resolutionDrawer=mountComputeDrawer(el('compute'),()=>atlas.index,
+    {id:cofiber?.id??'S_2',maxStem:sphere.maxStem,maxT:sphere.maxT});
   const maxStem=sphere.maxStem, maxPage=sphere.lastPage;
   const valid=(n,s)=>Number.isInteger(n)&&Number.isInteger(s)&&n>=0&&n<=maxStem&&s>=0&&n+s<=sphere.maxT;
   const state={n:7,s:1,page:2,filter:'page',scope:'all',zeros:false,batch:0,record:null,cellOpen:false,end:'source',mode:'page',m:2,
@@ -92,7 +94,7 @@ async function start() {
           state.record=null;state.cellOpen=false;state.end='source';state.batch=0;
           render({center:true,scrollStem:true});
         } else {renderWorkspace();saveView();}
-      },cofiber?.id);
+      },cofiber?.id,resolutionDrawer.show);
       if(state.view==='cohomology') cohomologyPanel.show(state);
     }).catch(error=>{
       panel.textContent='Could not open cohomology · '+error.message;
@@ -143,6 +145,11 @@ async function start() {
     el('multiplier-label').hidden=state.mode!=='moore';
     el('multiplier').value=state.m;
     el('exact-body').innerHTML=exactHtml({record,position:[state.n,state.s],page:state.page,endpoint:state.end,mode:state.mode,atlas,sphere,table,cofiber,multiplier:state.m});
+    const [n,s]=record?record[state.end]:[state.n,state.s], degree=degreeForResolution(n,s);
+    if((record?.r??state.page)===2&&degree!==null&&valid(n,s)) {
+      const query=new URLSearchParams({compute:'resolution',module:cofiber?.id??'S_2',degree,rn:n,rs:s,stem:n,s,page:2});
+      el('exact-body').insertAdjacentHTML('beforeend','<a class="rw-term-link" data-resolve-term href="?'+query.toString().replaceAll('&','&amp;')+'#atlas-compute">Resolve this '+tex('E_2')+' term</a>');
+    }
   }
   let listedPage;
   function stemTerms(n,page) {
@@ -241,6 +248,10 @@ async function start() {
   }
 
   root.addEventListener('click',event=>{
+    const link=event.target.closest('[data-resolve-term]');
+    if(link&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey) {
+      event.preventDefault();resolutionDrawer.calculate(new URL(link.href).searchParams);return;
+    }
     const button=event.target.closest('button');
     if(!button) return;
     if(button.hasAttribute('data-atlas-view')) {
@@ -248,6 +259,7 @@ async function start() {
       render({center:true});return;
     }
     if(button.hasAttribute('data-page')) {
+      el('compute').open=false;
       state.page=Number(button.dataset.page);state.record=null;state.batch=0;
       if(state.filter!=='all') state.filter='page';
       render();return;
@@ -282,6 +294,11 @@ async function start() {
     if(event.target!==el('group-dialog')) return;
     const rect=el('group-dialog').getBoundingClientRect();
     if(event.clientX<rect.left || event.clientX>rect.right || event.clientY<rect.top || event.clientY>rect.bottom) el('group-dialog').close();
+  });
+  el('exact').addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&!event.defaultPrevented) {
+      event.preventDefault();state.record=null;state.cellOpen=false;render();el('inspect').focus({preventScroll:true});
+    }
   });
   function goToStem() {
     if(!el('stem').reportValidity()) return;

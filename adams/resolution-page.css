@@ -1,0 +1,93 @@
+.resolution-page {
+  display: grid;
+  min-inline-size: 0;
+  gap: .55rem;
+  color: var(--ink);
+  font: .9rem/1.5 var(--sans, system-ui);
+  container-type: inline-size;
+}
+.resolution-page .rp-workbench {display: grid; align-items: start; gap: .65rem; min-width: 0}
+.resolution-page .rp-figure {display: grid; gap: .4rem; min-width: 0}
+.resolution-page .rp-heading, .resolution-page .rp-axes, .resolution-page .rp-value {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .5rem 1.15rem;
+}
+.resolution-page .rp-heading {justify-content: space-between}
+.resolution-page .rp-heading strong {font: 1.25rem var(--serif, serif)}
+.resolution-page .rp-heading>span, .resolution-page .rp-axes, .resolution-page .rp-legend {
+  color: var(--muted);
+  font-size: .8rem;
+}
+.resolution-page .rp-axes {justify-content: space-between}
+.resolution-page .rp-scroll {
+  min-inline-size: 0;
+  max-block-size: 29rem;
+  overflow: auto;
+  overscroll-behavior: contain auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 23%, transparent) transparent;
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  border-radius: .65rem;
+  background: var(--paper);
+}
+.resolution-page .rp-scroll:focus-visible {outline: 2px solid var(--accent); outline-offset: 2px}
+.resolution-page .rp-scroll svg {
+  display: block;
+  width: clamp(var(--rp-min-width), 100%, max(19rem, var(--rp-width)));
+  max-width: none;
+  max-height: none;
+  height: auto;
+  min-height: 0;
+  margin-inline: auto;
+  color: var(--ink);
+  cursor: crosshair;
+}
+.resolution-page .rp-grid {stroke: color-mix(in srgb, var(--ink) 11%, transparent); fill: none; stroke-width: .8}
+.resolution-page .rp-cursor {stroke: var(--accent); fill: color-mix(in srgb, var(--accent) 10%, transparent); stroke-width: 1.6}
+.resolution-page .rp-tick, .resolution-page .rp-rank {
+  fill: var(--muted);
+  font: 10px var(--mono, monospace);
+  text-anchor: middle;
+}
+.resolution-page .rp-marks, .resolution-page .rp-rank {fill: var(--ink)}
+.resolution-page .rp-rank {font-weight: 650; paint-order: stroke; stroke: var(--paper); stroke-width: 3}
+.resolution-page .rp-legend, .resolution-page .rp-detail p {margin: .15rem 0 .5rem}
+.resolution-page .rp-detail {
+  min-inline-size: 0;
+  padding-block: .5rem .25rem;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+}
+.resolution-page .rp-value {margin-bottom: .45rem; font-size: 1.05rem}
+.resolution-page .rp-detail summary {cursor: pointer; width: fit-content}
+.resolution-page .rp-detail details + details {margin-top: .35rem}
+.resolution-page .rp-detail details[open] > summary {margin-bottom: .5rem}
+.resolution-page .rp-products select {max-inline-size: 100%}
+.resolution-page .rp-products label {display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem}
+.resolution-page .rp-products [data-rp-matrix] {margin-top: .6rem}
+.resolution-page .rp-matrix {max-width: 100%; overflow-x: auto}
+.resolution-page .rp-matrix table {width: auto; font: .85rem var(--mono, monospace); border-collapse: collapse}
+.resolution-page .rp-matrix td {padding: .15rem .35rem; text-align: right}
+@container (min-width: 40rem) {
+  .resolution-page .rp-workbench.rp-compact {
+    grid-template-columns: minmax(16rem, 23rem) minmax(14rem, 1fr);
+    column-gap: 1.4rem;
+  }
+}
+@container (min-width: 54rem) {
+  .resolution-page .rp-workbench {
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 26%);
+    column-gap: 1.4rem;
+  }
+}
+@media (forced-colors: active) {
+  .resolution-page .rp-scroll {scrollbar-color: auto; scrollbar-width: auto; border-color: CanvasText}
+  .resolution-page .rp-grid {stroke: GrayText}
+  .resolution-page .rp-cursor {stroke: Highlight; fill: none}
+  .resolution-page .rp-marks, .resolution-page .rp-tick, .resolution-page .rp-rank {fill: CanvasText}
+}
+@media (max-width: 600px) {
+  .resolution-page .rp-scroll {max-block-size: 22rem}
+  .resolution-page .rp-detail {font-size: .86rem}
+}

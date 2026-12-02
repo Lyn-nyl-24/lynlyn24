@@ -1,19 +1,19 @@
-export function mountComputeDrawer(root, getIndex) {
+export function mountComputeDrawer(root, getIndex, archive) {
   const method = root.querySelector('[data-compute-method]');
   const status = root.querySelector('[data-compute-status]');
   let computations;
   function selectMode() {
     for (const panel of root.querySelectorAll('[data-compute-mode]')) {
-      panel.hidden = panel.dataset.computeMode !== method.value;
+      panel.hidden = panel.dataset.computeMode !== (method?.value??'resolution');
     }
-    if (root.open && method.value === 'massprog') computations?.then(tools => tools?.loadMassProg());
+    if (root.open && method?.value === 'massprog') computations?.then(tools => tools?.loadMassProg());
   }
   function openDrawer() {
     if (!root.open) return;
     if (!computations) {
       status.hidden = true;
       computations = import('./compute-tools.js').then(({mountComputations}) => {
-        const tools = mountComputations(root, getIndex);
+        const tools = mountComputations(root, getIndex, archive);
         for (const fieldset of root.querySelectorAll('fieldset')) fieldset.disabled = false;
         return tools;
       }).catch(error => {
@@ -32,7 +32,38 @@ export function mountComputeDrawer(root, getIndex) {
       }
     });
   }
-  method.addEventListener('change', selectMode);
-  root.addEventListener('toggle', openDrawer);
+  method?.addEventListener('change', selectMode);
+  root.addEventListener('keydown',event=>{
+    if(event.key!=='Escape'||event.defaultPrevented||!root.open) return;
+    const openDetails=event.target.closest('details[open]')??root;
+    event.preventDefault();openDetails.open=false;
+    openDetails.querySelector('summary')?.focus({preventScroll:true});
+  });
+  root.addEventListener('toggle',()=>{
+    if(root.open) {openDrawer();return;}
+    const url=new URL(location.href);
+    if(url.searchParams.get('compute')==='resolution') {
+      for(const key of ['compute','module','basis','degree','rn','rs']) url.searchParams.delete(key);
+      if(url.hash==='#atlas-compute') url.hash='atlas';
+      history.replaceState(null,'',url);
+    }
+  });
+  if(new URLSearchParams(location.search).get('compute')==='resolution') root.open=true;
   openDrawer();
+  async function reveal(render) {
+    if(method) method.value='resolution';
+    root.open=true;
+    openDrawer();selectMode();
+    const tools=await computations;
+    if(!tools) return;
+    await render(tools.resolution);
+    if(!root.open) return;
+    const target=root.querySelector('#ad-res-output').hidden?root.querySelector('#ad-resolve'):root.querySelector('[data-res-view="page"]');
+    target.focus({preventScroll:true});
+    root.scrollIntoView({block:'start'});
+  }
+  return {
+    show:(run,selection)=>reveal(workbench=>workbench.display(run,selection)),
+    calculate:query=>reveal(workbench=>workbench.replay(query))
+  };
 }

@@ -1,24 +1,17 @@
 import {cellKey,chartValue} from './chart.js';
 import {computeCobar} from './cobar.js';
 import {mountCochainInspector} from './cochain-inspector.js';
-import {computeResolution,modules} from './upstream/resolution.js';
+import {mountResolutionWorkbench} from './resolution-workbench.js';
 import {tex,formula} from './tex.js';
 
-const esc = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+import {save} from './download.js';
+export {save} from './download.js';
 
-export function save(name, data) {
-  const object = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2) + '\n'], {type: 'application/json'}));
-  const link = document.createElement('a');
-  link.href = object;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(object), 1500);
-}
-
-export function mountComputations(root, getIndex) {
-  const el = id => root.querySelector('#'+id);
-  let cobarResult, cochainInspector, resolutionResult, running;
-
+export function mountComputations(root,getIndex,archive) {
+  const el=id=>root.querySelector('#'+id);
+  const resolution=mountResolutionWorkbench(root,getIndex,archive);
+  if(!el('ad-example')) return {resolution};
+  let cobarResult,cochainInspector;
   function number(id) {
     const field = el(id);
     if (!field.reportValidity()) throw new Error('Check the input range.');
@@ -66,52 +59,6 @@ export function mountComputations(root, getIndex) {
   el('ad-export-cobar').onclick = () => save('cobar-' + cobarResult.s + '-' + cobarResult.t + '.json',
     {...cobarResult,cochain:cochainInspector.getCalculation()});
 
-  function algebraOptions() {
-    const preset = modules.find(m => m.id === el('ad-module').value);
-    for (const option of el('ad-algebra').options) option.disabled = !preset.algebras.includes(option.value);
-    if (!preset.algebras.includes(el('ad-algebra').value)) el('ad-algebra').value = preset.algebras[0];
-  }
-  el('ad-module').onchange = algebraOptions;
-  algebraOptions();
-  el('ad-stop').onclick = () => running?.abort();
-  el('ad-export-res').onclick = () => save('resolution-' + resolutionResult.module + '.json', resolutionResult);
-  el('ad-resolve').onclick = async () => {
-    if (!el('ad-degree').reportValidity() || running) return;
-    const controller = new AbortController();
-    running = controller;
-    el('ad-resolve').disabled = true;
-    el('ad-stop').disabled = false;
-    el('ad-export-res').hidden = true;
-    el('ad-res-table').replaceChildren();
-    el('ad-res-status').textContent = 'Constructing the resolution…';
-    try {
-      const result = await computeResolution({module:el('ad-module').value, degree:number('ad-degree'), algebra:el('ad-algebra').value,
-        signal:controller.signal, onProgress:({completed,total}) => {el('ad-res-status').textContent = completed + ' / ' + total + ' bidegrees processed…';}});
-      const {minStem,maxStem,minFiltration,maxFiltration} = result.coverage;
-      const cells = new Map(result.cells.map(({stem,s,dim}) => [cellKey(stem,s),dim]));
-      const stems = Array.from({length:maxStem-minStem+1}, (_,i) => minStem+i);
-      let table = '<table><caption>' + esc(result.module) + ' · '+tex('E_2')+' dimension ('+tex('\\mathbb{F}_{'+result.prime+'}')+')</caption><thead><tr><th>'+tex('s\\backslash n')+'</th>' +
-        stems.map(n => '<th scope="col">' + n + '</th>').join('') + '</tr></thead><tbody>';
-      for (let f = maxFiltration; f >= minFiltration; f--) {
-        table += '<tr><th scope="row">' + f + '</th>' + stems.map(n => {
-          const dim = cells.get(cellKey(n,f));
-          return '<td' + (dim > 0 ? ' class="ad-nonzero"' : '') + '>' + (dim ?? '?') + '</td>';
-        }).join('') + '</tr>';
-      }
-      el('ad-res-table').innerHTML = table + '</tbody></table>';
-      let status = result.module + ' · ' + result.algebra + ' · ' + result.cells.length + ' bidegrees computed. The download includes nonzero product matrices.';
-      const index = getIndex();
-      if (result.module === 'S_2' && index) {
-        const mismatches = result.cells.filter(c => c.dim !== chartValue(index.get(cellKey(c.stem,c.s)),2)).length;
-        status += mismatches ? ' Archive dimension mismatches · ' + mismatches + '.' : ' Every dimension agrees with the Lin–Wang–Xu E₂ table.';
-      }
-      resolutionResult = result;
-      el('ad-res-status').textContent = status;
-      el('ad-export-res').hidden = false;
-    } catch (error) {el('ad-res-status').textContent = controller.signal.aborted ? 'Calculation cancelled.' : 'Resolution error · ' + error.message;}
-    finally {running = null; el('ad-resolve').disabled = false; el('ad-stop').disabled = true;}
-  };
-
   async function initMassProg() {
     const response = await fetch(new URL('./massprog.json',import.meta.url));
     if (!response.ok) throw new Error('HTTP '+response.status);
@@ -143,5 +90,5 @@ export function mountComputations(root, getIndex) {
     }
     return massLoading;
   }
-  return {loadMassProg};
+  return {loadMassProg,resolution};
 }

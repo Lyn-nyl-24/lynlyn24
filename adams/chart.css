@@ -1,5 +1,8 @@
 @import url('./scrollbars.css');
 @import url('./cohomology.css');
+@import url('./resolution-workbench.css');
+@import url('./resolution-page.css');
+@import url('./select-controls.css');
 
 .adams {
   --surface: color-mix(in srgb,var(--paper) 87%,white);
