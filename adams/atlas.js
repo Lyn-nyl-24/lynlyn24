@@ -30,7 +30,10 @@ async function start() {
   mountComputeDrawer(el('compute'),()=>atlas.index);
   const maxStem=sphere.maxStem, maxPage=sphere.lastPage;
   const valid=(n,s)=>Number.isInteger(n)&&Number.isInteger(s)&&n>=0&&n<=maxStem&&s>=0&&n+s<=sphere.maxT;
-  const state={n:7,s:1,page:2,filter:'page',scope:'all',zeros:false,batch:0,record:null,cellOpen:false,end:'source',mode:'page',m:2};
+  const state={n:7,s:1,page:2,filter:'page',scope:'all',zeros:false,batch:0,record:null,cellOpen:false,end:'source',mode:'page',m:2,
+    view:initial.get('view')==='cohomology'?'cohomology':'chart',
+    method:['cobar','differential'].includes(initial.get('method'))?initial.get('method'):'auto',
+    step:['maps','cycles','quotient'].includes(initial.get('step'))?initial.get('step'):'maps'};
   const firstFiltration=(n,page)=>sphere.cells.find(cell=>cell[0]===n&&atlas.dimension(n,cell[1],page)!==0)?.[1]??0;
   const previousGuide=initial.get('study');
   const previousExample=integer(initial.get('example'),0,maxStem,null);
@@ -51,6 +54,7 @@ async function start() {
   for(const r of atlas.lengths) el('filter').add(new Option('d'+subscript(r),String(r)));
 
   let displayed=[], selectedStemRow=null;
+  let cohomologyPanel,cohomologyLoading;
   const plot=mountPlot(el('plot'),sphere,{
     onSelect:(n,s)=>{pickCell(n,s,true);},
     onEdge:edge=>chooseRecord(edge.records[0],'source',true),
@@ -61,10 +65,36 @@ async function start() {
     for(const key of ['study','example','frame','worked','n']) url.searchParams.delete(key);
     for(const [key,value] of Object.entries({stem:state.n,s:state.s,page:state.page,length:state.filter==='page'?null:state.filter,
       scope:state.scope==='all'?null:'stem',zeros:state.zeros?'1':null,diff:state.record?.id,cell:state.cellOpen?'1':null,sequence:state.record||state.cellOpen?state.mode:null,
-      end:state.record&&state.end==='target'?'target':null,m:(state.record||state.cellOpen)&&state.mode==='moore'&&state.m!==2?state.m:null})) {
+      end:state.record&&state.end==='target'?'target':null,m:(state.record||state.cellOpen)&&state.mode==='moore'&&state.m!==2?state.m:null,
+      view:state.view==='cohomology'?state.view:null,method:state.view==='cohomology'&&state.method!=='auto'?state.method:null,
+      step:state.view==='cohomology'&&state.step!=='maps'?state.step:null})) {
       if(value==null) url.searchParams.delete(key); else url.searchParams.set(key,value);
     }
     history.replaceState(null,'',url);
+  }
+  function renderWorkspace() {
+    const open=state.view==='cohomology', panel=el('cohomology');
+    el('plot').hidden=open;
+    root.querySelector('.ax-plot-tools').hidden=open;
+    panel.hidden=!open;
+    root.querySelectorAll('[data-atlas-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.atlasView===state.view)));
+    if(!open) return;
+    if(cohomologyPanel) {cohomologyPanel.show(state);return;}
+    if(cohomologyLoading) return;
+    panel.textContent='Loading cohomology…';
+    cohomologyLoading=import('./cohomology-panel.js').then(({mountCohomologyPanel})=>{
+      cohomologyPanel=mountCohomologyPanel(panel,sphere,atlas,settings=>{
+        Object.assign(state,settings);
+        if(settings.n!==undefined) {
+          state.record=null;state.cellOpen=false;state.end='source';state.batch=0;
+          render({center:true,scrollStem:true});
+        } else {renderWorkspace();saveView();}
+      });
+      if(state.view==='cohomology') cohomologyPanel.show(state);
+    }).catch(error=>{
+      panel.textContent='Could not open cohomology · '+error.message;
+      cohomologyLoading=null;
+    });
   }
   function filtered() {
     const r=state.filter==='page'?state.page:state.filter==='all'?undefined:Number(state.filter);
@@ -93,7 +123,7 @@ async function start() {
   }
   function renderExact() {
     const record=state.record, box=el('exact');
-    box.hidden=!record&&!state.cellOpen;
+    box.hidden=state.view==='cohomology'||(!record&&!state.cellOpen);
     el('inspect').setAttribute('aria-expanded',String(!box.hidden));
     el('inspect').textContent=box.hidden?'Exact sequences':'Hide sequences';
     if(box.hidden) return;
@@ -132,9 +162,10 @@ async function start() {
       }
     }
     root.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.page)===page)));
+    renderWorkspace();
     const edge=record?.status==='known'&&record.r===page?record:null;
     plot.update({page,edges:atlas.edges(page),selected:[n,s],highlightStem:n,activeEdge:edge});
-    if(center) plot.focus(n,s);
+    if(center && state.view==='chart') plot.focus(n,s);
     renderList();renderExact();saveView();
   }
   function pickCell(n,s,inspect) {
@@ -167,6 +198,7 @@ async function start() {
     }
   }
   function worked(n,s,r,mode,scroll=true) {
+    state.view='chart';
     state.n=n;state.s=s;state.page=r;state.filter='page';state.mode=mode;
     const entries=atlas.list({r,stem:n,s});
     const record=entries.find(x=>x.status==='known')??entries[0];
@@ -184,6 +216,10 @@ async function start() {
   root.addEventListener('click',event=>{
     const button=event.target.closest('button');
     if(!button) return;
+    if(button.hasAttribute('data-atlas-view')) {
+      state.view=button.dataset.atlasView;
+      render({center:true});return;
+    }
     if(button.hasAttribute('data-page')) {
       state.page=Number(button.dataset.page);state.record=null;state.batch=0;
       if(state.filter!=='all') state.filter='page';
@@ -192,11 +228,12 @@ async function start() {
     if(button.hasAttribute('data-stem')) {
       const n=Number(button.dataset.stem);pickCell(n,firstFiltration(n,state.page),false);return;
     }
-    if(button.hasAttribute('data-diff')) {chooseRecord(displayed[Number(button.dataset.diff)],'source',true);return;}
+    if(button.hasAttribute('data-diff')) {state.view='chart';chooseRecord(displayed[Number(button.dataset.diff)],'source',true);return;}
     if(button.hasAttribute('data-sequence')) {state.mode=button.dataset.sequence;renderExact();saveView();return;}
     if(button.hasAttribute('data-endpoint')) {chooseRecord(state.record,button.dataset.endpoint);return;}
     switch(button.id) {
       case 'atlas-inspect':
+        state.view='chart';
         state.cellOpen=el('exact').hidden;state.record=null;state.end='source';
         render();if(state.cellOpen) el('exact').focus({preventScroll:true});break;
       case 'atlas-group-open':

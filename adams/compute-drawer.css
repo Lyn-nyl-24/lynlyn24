@@ -19,7 +19,7 @@
 .ax-compute [hidden],.ax-compute .ax-compute-table:empty,.ax-compute p:empty {display:none!important}
 .ax-compute h3 {margin:.85rem 0 .4rem;font:normal 1.18rem var(--serif)}
 .ax-compute p,.ax-compute ol {margin:.5rem 0;font-size:.85rem}
-.ax-compute .ax-compute-table {max-height:18rem;overflow:auto;scrollbar-width:thin;margin:.55rem 0;max-width:100%}
+.ax-compute .ax-compute-table {max-height:18rem;overflow:auto;margin:.55rem 0;max-width:100%}
 .ax-compute table {border-collapse:collapse;text-align:center;font-size:.76rem;font-variant-numeric:tabular-nums}
 .ax-compute th,.ax-compute td {padding:.14rem .4rem;border:1px solid var(--ax-faint);white-space:nowrap}
 .ax-compute table caption {text-align:left;font-size:.85rem;padding-bottom:.3rem}

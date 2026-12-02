@@ -110,6 +110,39 @@ function support(bits) {
   return indices;
 }
 
+const bitColumn = indices => indices.reduce((value, i) => value ^ (1n << BigInt(i)), 0n);
+
+// In a single elimination basis, the first witness coordinates describe a
+// boundary preimage. The remaining coordinates select Ext representatives.
+// Reuse these pivots while the user edits cochains in the same bidegree.
+export function cobarCochainEvaluator(result) {
+  const [incoming, outgoing] = result.columns;
+  const generators = result.representatives.map(bitColumn);
+  const outgoingBits = outgoing.map(bitColumn);
+  const {pivots} = eliminate([...incoming.map(bitColumn), ...generators]);
+  const boundaryMask = (1n << BigInt(incoming.length)) - 1n;
+
+  return indices => {
+    if (!Array.isArray(indices) || indices.some(i => !Number.isInteger(i) || i < 0 || i >= outgoing.length)) {
+      throw new RangeError('The cochain contains an index outside its basis.');
+    }
+    const cochain = bitColumn(indices);
+    const terms = support(cochain);
+    const image = terms.reduce((bits, index) => bits ^ outgoingBits[index], 0n);
+    if (image) return {status:'noncycle', terms, differential:support(image)};
+
+    const {value, witness} = reduce(pivots, cochain);
+    if (value) throw new Error('A cocycle lies outside the computed boundary and representative span.');
+    const coordinates = support(witness >> BigInt(incoming.length));
+    const representative = coordinates.reduce((bits, i) => bits ^ generators[i], 0n);
+    return {
+      status:coordinates.length ? 'nonzero-class' : 'boundary',
+      terms, differential:[], coordinates, representative:support(representative),
+      preimage:support(witness & boundaryMask),
+    };
+  };
+}
+
 function prettyWord(word) {
   if (!word.length) return '[]';
   const labels = ['ξ₁', 'ξ₂', 'ξ₃'];
@@ -152,7 +185,7 @@ export function computeCobar(s, t, hopfWord = null) {
     product = {word: prettyWord(word), zero: value === 0n, preimage: value ? null : support(witness)};
   }
   return {
-    schema: 'normalized-cobar-f2/v1', spectrum: 'S0', prime: 2, s, t, stem: t - s,
+    schema: 'normalized-cobar-f2/v1', spectrum: 'S0', prime: 2, indexBase: 0, s, t, stem: t - s,
     basis: [before, middle, after].map(words => words.map(prettyWord)),
     columns: [incoming, outgoing].map(matrix => matrix.map(support)),
     ranks: [boundaries.size, outgoingPivots.size], kernelDimension: kernel.length,

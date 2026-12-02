@@ -14,7 +14,7 @@
   width:100%;
   height:100%;
   user-select:none;
-  touch-action:none;
+  touch-action:pan-y;
   cursor:grab;
 }
 .atlas-plot > svg:focus {outline:0}

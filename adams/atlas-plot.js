@@ -42,7 +42,7 @@ export function mountPlot(element, dataset, callbacks = {}) {
   const events = new AbortController();
   const listen = (el, type, handler, other={}) => el.addEventListener(type, handler, {...other, signal:events.signal});
   element.classList.add('atlas-plot');
-  element.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" tabindex="0" role="group" aria-label="Adams chart" aria-description="Arrow keys select classes. Shift and arrow keys pan. Plus and minus zoom. Home resets the view."></svg>';
+  element.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" tabindex="0" role="group" aria-label="Adams chart" aria-description="Arrow keys select classes. Shift and arrow keys pan. Plus and minus zoom. Control or Command and the scroll wheel zoom. Home resets the view."></svg>';
   const svg = element.firstElementChild;
 
   const x = n => pane.x + (n-camera.left)*camera.sx;
@@ -236,6 +236,7 @@ export function mountPlot(element, dataset, callbacks = {}) {
     } else if (gesture) {
       const dx=p.x-gesture.x, dy=p.y-gesture.y;
       if (!gesture.drag && Math.hypot(dx,dy)<4) return;
+      if (!gesture.drag && event.pointerType==='touch' && Math.abs(dy)>Math.abs(dx)) return;
       gesture.drag=true;
       camera.left=gesture.left-dx/camera.sx;
       camera.bottom=gesture.bottom+dy/camera.sy;
@@ -274,6 +275,7 @@ export function mountPlot(element, dataset, callbacks = {}) {
     if (cell) pick(+cell.dataset.apN,+cell.dataset.apS);
   });
   listen(svg,'wheel',event=>{
+    if (!event.ctrlKey && !event.metaKey) return;
     event.preventDefault();
     const p=local(event), delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?pane.h:1);
     zoomAt(Math.exp(clamp(-delta*.0018,-.9,.9)),p.x,p.y);

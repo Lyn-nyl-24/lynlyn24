@@ -1,0 +1,42 @@
+/* Both Adams views share the site's paper, ink and accent colors. */
+:root {
+  --ad-scroll-thumb: color-mix(in srgb, var(--ink) 48%, var(--paper));
+  --ad-scroll-hover: color-mix(in srgb, var(--accent) 70%, var(--ink));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+/* Leave touch scroll indicators and high-contrast controls to the platform. */
+@media (pointer: fine) and (forced-colors: none) {
+  @supports selector(::-webkit-scrollbar) {
+    :where(html, #atlas *, .adams *) {
+      &::-webkit-scrollbar { width: 12px; height: 12px; }
+      &::-webkit-scrollbar-track, &::-webkit-scrollbar-corner { background: transparent; }
+      &::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+      &::-webkit-scrollbar-thumb {
+        min-height: 24px;
+        min-width: 24px;
+        border: 3px solid transparent;
+        border-radius: 20px;
+        background: var(--ad-scroll-thumb) padding-box;
+      }
+      &::-webkit-scrollbar-thumb:hover, &:focus-visible::-webkit-scrollbar-thumb {
+        background-color: var(--ad-scroll-hover);
+      }
+      &::-webkit-scrollbar-thumb:active { background-color: var(--accent); }
+    }
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    :where(html, #atlas *, .adams *) { scrollbar-width: thin; }
+    html { scrollbar-color: var(--ad-scroll-thumb) transparent; }
+    :where(#atlas, .adams) :is(:hover, :focus-visible) {
+      scrollbar-color: var(--ad-scroll-hover) transparent;
+    }
+  }
+}
+
+.ax-stem-list, .ax-diff-list, #atlas-exact, #atlas-cohomology, .ax-compute-table, .ad-table {
+  scroll-padding: .35rem;
+}

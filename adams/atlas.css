@@ -1,5 +1,7 @@
 @import url('./atlas-plot.css');
 @import url('./compute-drawer.css');
+@import url('./scrollbars.css');
+@import url('./cohomology.css');
 
 body:has(#atlas) .site-header,body:has(#atlas) .site-footer {display:none}
 #atlas,#atlas-math {--ax-rule:color-mix(in srgb,var(--ink) 23%,var(--paper));--ax-faint:color-mix(in srgb,var(--ink) 11%,var(--paper));--ax-wash:color-mix(in srgb,var(--accent) 4%,var(--paper));min-width:0;color:var(--ink)}
@@ -23,7 +25,7 @@ body:has(#atlas) .site-header,body:has(#atlas) .site-footer {display:none}
 .ax-controls .ax-pages {padding-right:5.6rem}
 .ax-controls .ax-compute:not([open]) {border-bottom:0}
 .ax-controls .ax-compute>summary {position:absolute;right:.25rem;top:.28rem}
-.ax-tabs {display:flex;min-width:0;overflow-x:auto;gap:.18rem;scrollbar-width:thin}
+.ax-tabs {display:flex;min-width:0;overflow-x:auto;gap:.18rem}
 #atlas .ax-tabs button {border:0;border-bottom:2px solid transparent;background:transparent;padding:.37rem .65rem;font-size:1rem;min-width:2.8rem}
 #atlas .ax-tabs [aria-pressed=true] {color:var(--accent);border-color:var(--accent);background:var(--ax-wash)}
 .ax-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(17.5rem,24%);height:clamp(34rem,calc(92svh - 8.9rem),61rem);border-bottom:1px solid var(--ax-rule)}
@@ -43,7 +45,7 @@ body:has(#atlas) .site-header,body:has(#atlas) .site-footer {display:none}
 #atlas #atlas-inspect {border:0;background:transparent;color:var(--accent);font-size:.8rem;text-decoration:underline;text-underline-offset:.19em;padding:.35rem .15rem}
 #atlas-page-limit {font-size:.83rem;color:var(--muted);margin:0 0 .3rem}
 #atlas [hidden] {display:none!important}
-.ax-cell-value {min-width:0;max-height:5rem;overflow-y:auto;scrollbar-width:thin}
+.ax-cell-value {min-width:0;max-height:5rem;line-height:1.8;overflow-y:auto}
 .ax-basis {display:inline-block;margin-left:.75rem;color:var(--accent)}
 .ax-index {display:grid;grid-template-rows:minmax(9rem,.84fr) minmax(13rem,1.16fr);min-width:0;min-height:0}
 .ax-index>section {min-height:0;min-width:0;display:flex;flex-direction:column}
@@ -57,7 +59,7 @@ body:has(#atlas) .site-header,body:has(#atlas) .site-footer {display:none}
 #atlas #atlas-group-open {display:flex;align-items:center;text-align:left;justify-content:space-between;gap:.5rem;padding:.45rem .8rem .6rem;border:0;border-block:1px solid var(--ax-faint);background:var(--ax-wash);color:var(--accent);font:1.28rem var(--serif)}
 #atlas-group {min-width:0}
 #atlas-group-open svg {flex:none}
-#atlas-group-dialog {box-sizing:border-box;width:min(36rem,calc(100% - 2rem));max-height:80dvh;overflow:auto;scrollbar-width:thin;color:var(--ink);background:var(--paper);border:1px solid var(--ax-rule);padding:1.1rem 1.35rem;border-radius:.4rem}
+#atlas-group-dialog {box-sizing:border-box;width:min(36rem,calc(100% - 2rem));max-height:80dvh;overflow:auto;color:var(--ink);background:var(--paper);border:1px solid var(--ax-rule);padding:1.1rem 1.35rem;border-radius:.4rem}
 #atlas-group-dialog::backdrop {background:color-mix(in srgb,var(--ink) 36%,transparent)}
 #atlas-group-dialog header {display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--ax-rule);padding-bottom:.4rem}
 #atlas-group-dialog header h2 {font:normal 1.8rem var(--serif);margin:0}
@@ -69,7 +71,7 @@ body:has(#atlas) .site-header,body:has(#atlas) .site-footer {display:none}
 #atlas-group-body details {margin:1rem 0;padding-top:.65rem;border-top:1px solid var(--ax-rule)}
 #atlas-group-body summary {cursor:pointer}
 #atlas-group .ax-iso {margin-inline:.35rem}
-.ax-stem-list,.ax-diff-list {overflow:auto;overscroll-behavior-y:contain;scrollbar-width:thin;min-height:0;flex:1}
+.ax-stem-list,.ax-diff-list {overflow:auto;min-height:0;flex:1}
 #atlas .ax-stem-list button,#atlas .ax-diff-list button {display:grid;width:100%;text-align:left;min-height:2.05rem;border:0;border-bottom:1px solid var(--ax-faint);background:transparent}
 #atlas .ax-stem-list button {grid-template-columns:2.4rem minmax(0,1fr);align-items:baseline;padding:.26rem .8rem;gap:.45rem}
 #atlas .ax-stem-list button:hover,#atlas .ax-diff-list button:hover {background:var(--ax-wash)}
@@ -86,7 +88,7 @@ body:has(#atlas) .site-header,body:has(#atlas) .site-footer {display:none}
 .ax-diff-eq {font:1.03rem var(--serif);min-width:0}
 .ax-empty {margin:.6rem .8rem;color:var(--muted);font-size:.88rem}
 .ax-pager {display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--ax-faint);padding:0 .3rem}
-#atlas-exact {min-width:0;max-height:clamp(13.5rem,32svh,23rem);overflow:auto;scrollbar-width:thin;border-top:1px solid var(--ax-rule);background:var(--ax-wash);padding:.55rem .85rem .85rem}
+#atlas-exact {min-width:0;max-height:clamp(13.5rem,32svh,23rem);overflow:auto;border-top:1px solid var(--ax-rule);background:var(--ax-wash);padding:.55rem .85rem .85rem}
 #atlas-exact>header {flex-wrap:wrap;justify-content:flex-start}
 #atlas-active-equation {min-width:min(100%,7rem);max-width:100%;font:1.06rem var(--serif);color:var(--accent)}
 #atlas-close {margin-left:auto}

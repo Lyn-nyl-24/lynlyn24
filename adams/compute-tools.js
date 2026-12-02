@@ -1,5 +1,6 @@
 import {cellKey,chartValue} from './chart.js';
 import {computeCobar} from './cobar.js';
+import {mountCochainInspector} from './cochain-inspector.js';
 import {computeResolution,modules} from './upstream/resolution.js';
 import {tex,formula} from './tex.js';
 
@@ -16,7 +17,7 @@ export function save(name, data) {
 
 export function mountComputations(root, getIndex) {
   const el = id => root.querySelector('#'+id);
-  let cobarResult, resolutionResult, running;
+  let cobarResult, cochainInspector, resolutionResult, running;
 
   function number(id) {
     const field = el(id);
@@ -55,11 +56,15 @@ export function mountComputations(root, getIndex) {
       const index = getIndex();
       if (index) html += '<p>Lin–Wang–Xu '+tex('E_2')+' dimension ' + chartValue(index.get(cellKey(t-s,s)),2) + ' · cobar dimension ' + result.dimension + '</p>';
       el('ad-cobar-result').innerHTML = html;
+      const inspector = document.createElement('section');
+      el('ad-cobar-result').append(inspector);
+      cochainInspector=mountCochainInspector(inspector,result);
       cobarResult = result;
       el('ad-export-cobar').hidden = false;
     } catch (error) {el('ad-cobar-result').textContent = error.message;}
   };
-  el('ad-export-cobar').onclick = () => save('cobar-' + cobarResult.s + '-' + cobarResult.t + '.json', cobarResult);
+  el('ad-export-cobar').onclick = () => save('cobar-' + cobarResult.s + '-' + cobarResult.t + '.json',
+    {...cobarResult,cochain:cochainInspector.getCalculation()});
 
   function algebraOptions() {
     const preset = modules.find(m => m.id === el('ad-module').value);
