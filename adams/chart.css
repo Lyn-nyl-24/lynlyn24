@@ -1,0 +1,165 @@
+.adams {
+  --surface: color-mix(in srgb,var(--paper) 87%,white);
+  --border: color-mix(in srgb,var(--ink) 23%,var(--paper));
+  --grid: color-mix(in srgb,var(--ink) 14%,var(--paper));
+  width: min(calc(100% - 2 * var(--gutter)),77rem);
+  margin: 2.7rem auto 5rem;
+  font: 1rem/1.7 var(--sans);
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+:root[data-theme=dark] .adams {--surface:color-mix(in srgb,var(--paper) 95%,white)}
+.adams [hidden] {display:none!important}
+.ad-head {display:grid; grid-template-columns:minmax(0,1fr) minmax(14rem,20rem); gap:2rem; align-items:center; padding:1.1rem 0 1.9rem}
+.adams h1 {margin:0; font:normal clamp(2.8rem,5.5vw,5.45rem)/.96 var(--serif); letter-spacing:-.055em}
+.adams h1 em {font-weight:400; color:var(--accent)}
+.ad-head>div>p {max-width:41rem; line-height:1.55; color:var(--muted)}
+.stem-plot {margin:0; padding:.9rem 0 .2rem 1.5rem; border-left:1px solid var(--border)}
+.stem-plot figcaption {font:1.16rem var(--serif); letter-spacing:-.02em}
+.stem-plot svg {width:100%; display:block; fill:var(--ink)}
+.stem-plot svg text {fill:var(--muted); font:11px var(--mono)}
+.order-bar {stroke:var(--ink); stroke-width:1.3}
+.order-grid {stroke:var(--grid); stroke-width:1}
+.stem-plot a {cursor:pointer}
+.stem-plot a.active circle,.stem-plot a:hover circle {fill:var(--accent); r:4px}
+.stem-plot a.active .order-bar,.stem-plot a:hover .order-bar {stroke:var(--accent); stroke-width:2.5}
+.stem-plot p {display:flex; justify-content:space-between; align-items:baseline; font:.8rem var(--mono); color:var(--muted); margin:0}
+.stem-plot p span {margin-left:auto}
+.stem-desk {display:grid; grid-template-columns:minmax(17rem,.85fr) minmax(0,1.75fr); border:1px solid var(--border); border-radius:.55rem; overflow:hidden; scroll-margin-top:5rem}
+.stem-input {padding:clamp(1.1rem,2.4vw,2rem); background:var(--surface)}
+.adams .stem-input h2 {font:1.7rem var(--serif); margin:0 0 .65rem}
+.adams .stem-input>label {display:block}
+.stem-controls {display:flex; gap:.5rem; align-items:stretch; margin:.28rem 0 .65rem}
+.stem-controls input[type=number] {font:1.55rem var(--serif); width:5.5rem}
+.stem-controls .ad-run {padding:.25rem 1.1rem}
+.stem-presets {display:flex; flex-wrap:wrap; align-items:center; gap:.23rem; font-size:.8rem; color:var(--muted)}
+.adams .stem-presets button {font:.86rem var(--mono); min-height:1.8rem; padding:.12rem .32rem; background:transparent}
+.stem-presets button[aria-pressed=true] {border-color:var(--accent); color:var(--accent); background:var(--tint)}
+.stem-input .ad-caption {font-size:.87rem; line-height:1.55}
+.stem-input #stem-export {padding:0; min-height:0; border:0; background:transparent; color:var(--accent); text-decoration:underline; text-underline-offset:.2em}
+.stem-result {background:#24282a; color:#f9f5e8; padding:clamp(1.2rem,2.6vw,2.2rem); min-width:0; align-content:center}
+.adams .stem-result-label {margin:0}
+.stem-result a,.stem-result summary {color:#f6d5a4; text-underline-offset:.23em}
+.stem-result h2 {color:inherit}
+.stem-result-label,.stem-factors span {font: .84rem/1.4 var(--mono); color:#d2cfbf; margin:0}
+.stem-formula {font:normal clamp(2.1rem,4.2vw,4rem)/1.24 var(--serif); margin:.28rem 0 .85rem; overflow-wrap:anywhere; letter-spacing:-.035em}
+.stem-formula math {font-size:.9em}
+.stem-formula sup,.stem-factors sup {font-size:.6em}
+.stem-answer+.stem-answer {margin-top:1.25rem}
+.stem-factors {display:flex; flex-wrap:wrap; gap:.6rem 1.6rem; border-top:1px solid #62645e; padding-top:.65rem}
+.stem-factors div {display:grid; gap:.13rem}
+.stem-factors b {font:normal 1.3rem var(--serif)}
+.stem-result .stem-derivation {margin-top:.65rem; padding:.45rem 0; border-color:#62645e}
+.stem-derivation summary,.stem-chart-link {font-size:.9rem}
+.stem-chart-link {display:inline-block}
+.stem-chain code {color:inherit; background:transparent; white-space:normal}
+.stem-chain span {color:#e3be8a}
+.ad-sections {display:flex; flex-wrap:wrap; gap:.3rem 1.6rem; padding:.7rem 0; border-bottom:1px solid var(--border); margin-top:.35rem}
+.ad-sections a {text-decoration:none; font-size:.93rem; font-weight:600; color:var(--muted)}
+.ad-sections a:hover {color:var(--accent); text-decoration:underline}
+.ad-head p,.ad-section>p {margin:.65rem 0 1rem}
+.ad-head nav {display:flex; flex-wrap:wrap; gap:.3rem 1.3rem; margin-top:1.1rem}
+.ad-head nav a,.adams .ad-link {color:var(--accent); text-underline-offset:.22em}
+.ad-section {margin:2.6rem 0; scroll-margin-top:5.3rem}
+.adams h2,.adams h3,.adams h4,.adams h5 {color:var(--ink); line-height:1.4; margin:1em 0 .4em}
+.adams h2 {font-size:clamp(1.45rem,2.4vw,2.05rem); letter-spacing:-.04em}
+.adams h3 {font-size:1.16rem}
+.adams h4 {font-size:1.25rem}
+.adams h5 {font-size:1rem}
+.ad-title {display:flex; align-items:baseline; flex-wrap:wrap; gap:.4rem 1.1rem}
+.ad-title h2,.ad-inspect h3 {margin:0}
+.ad-title>span,.ad-caption,.ad-legend,.ad-plot-title span,.adams small {color:var(--muted)}
+.ad-title>span {font-family:var(--mono); font-size:.94rem}
+.ad-bar,.ad-inline {display:flex; align-items:flex-end; flex-wrap:wrap; gap:.65rem 1rem}
+.ad-bar {border-top:1px solid var(--ink); border-bottom:1px solid var(--border); padding:.85rem 0; margin:.7rem 0 0}
+.adams label {display:grid; gap:.15rem; font-size:.91rem; color:var(--muted); font-weight:600}
+.adams button,.adams select,.adams input[type=number] {
+  box-sizing:border-box; min-height:2.5rem; max-width:100%; border:1px solid var(--border);
+  background:var(--surface); border-radius:.2rem; color:var(--ink); padding:.32rem .65rem; font:inherit; font-weight:500;
+}
+.adams input[type=number] {width:5.2rem}
+.adams select {min-width:5.1rem; padding-inline-end:1.6rem}
+.adams button {cursor:pointer; font-size:.91rem}
+.adams button:hover:not(:disabled),.adams button:focus-visible {border-color:var(--accent); color:var(--accent)}
+.adams .ad-run {color:var(--paper); background:var(--ink); border-color:var(--ink)}
+.adams .ad-run:hover:not(:disabled) {color:var(--paper); background:var(--accent)}
+.adams button:disabled {opacity:.5; cursor:default}
+.adams .ad-check {display:flex; align-items:center; gap:.4rem; min-height:2.5rem; color:var(--ink)}
+.ad-check input {accent-color:var(--accent); width:1rem; height:1rem}
+.ad-workbench {display:grid; grid-template-columns:minmax(0,2.6fr) minmax(16.3rem,1fr); border:1px solid var(--border); border-top:none}
+.ad-plotbox,.ad-inspect,.ad-table {min-width:0}
+.ad-plotbox {padding:1.1rem; background:var(--surface); align-self:stretch}
+.ad-plot-title,.ad-legend {display:flex; align-items:baseline; flex-wrap:wrap; gap:.4rem 1.2rem}
+.ad-plot-title strong {font:italic 2.2rem/1 var(--serif); color:var(--accent)}
+.ad-plot-title span,.ad-axis {font: .9rem/1.5 var(--mono)}
+.ad-plot-scroll {overflow-x:auto; scrollbar-width:thin}
+.ad-svg {display:block; width:100%; min-width:36rem; height:auto; margin:.65rem 0 0}
+.ad-svg text {font:13px var(--mono); fill:var(--muted)}
+.ad-svg .grid {stroke:var(--grid); stroke-width:1}
+.ad-svg .ad-arrow {stroke:var(--accent); stroke-width:1.8; fill:none}
+.ad-svg marker path {fill:var(--accent)}
+.ad-cell {cursor:pointer}
+.ad-cell .single {fill:var(--ink)}
+.ad-cell .multiple {stroke:var(--ink); fill:var(--surface); stroke-width:1.3}
+.ad-cell .dim-label,.ad-cell .unknown {font:600 11px var(--mono); text-anchor:middle; fill:var(--ink)}
+.ad-cell .unknown {fill:var(--accent); font-size:15px}
+.ad-cell .ring {fill:var(--tint); stroke:var(--accent); stroke-width:1.6}
+.ad-cell.selected .single,.ad-cell:hover .single,.ad-cell:focus .single {fill:var(--accent)}
+.ad-axis {text-align:right; margin:-.1rem .4rem .7rem}
+.ad-legend {border-top:1px solid var(--border); padding-top:.8rem; font-size:.88rem; gap:.25rem 1rem}
+.ad-legend>span {display:inline-flex; gap:.35rem; align-items:center}
+.dot-icon {width:.5rem; height:.5rem; border-radius:50%; background:var(--ink)}
+.num-icon {line-height:1.1; width:1.1rem; text-align:center; border:1px solid var(--ink); border-radius:50%}
+.line-icon {color:var(--accent); transform:scaleX(-1)}
+.ad-inspect {padding:1.1rem; border-left:1px solid var(--border); background:color-mix(in srgb,var(--ink) 3%,var(--paper))}
+.ad-inspect .ad-inline {gap:.4rem; margin-top:.6rem}
+.ad-inspect input {max-width:4.7rem}
+.ad-inspect p {margin:.45rem 0}
+.ad-inspect ul,.ad-inspect ol {margin:.3rem 0; padding-left:1.6rem}
+.ad-inspect .ad-records {padding-left:1.1rem}
+.ad-records small,.ad-inspect small {font-size:.85rem}
+.ad-inspect .ad-dimension {display:flex; justify-content:space-between; align-items:center; border-block:1px solid var(--border); margin:.7rem 0; padding:.15rem 0; font:1.25rem var(--serif)}
+.ad-dimension b {font:1.85rem var(--serif); color:var(--accent)}
+.ad-records .ad-link,.ad-table .ad-link {border:0; padding:0; min-height:0; font:inherit; background:transparent; text-decoration:underline}
+.ad-annotation {border-inline-start:2px solid var(--accent); padding-left:.6rem}
+.ad-caption {font-size:.9rem}
+.adams details {border-top:1px solid var(--border); padding:.6rem 0}
+.adams summary {font-weight:600; cursor:pointer}
+.adams details p {margin:.6rem 0}
+.ad-table {overflow:auto; max-height:30rem}
+.ad-table table {width:max-content; min-width:100%; border-collapse:collapse; margin:.5rem 0; font: .94rem/1.55 var(--mono)}
+.ad-table caption {text-align:left; font: 1rem var(--sans); margin:.4rem 0}
+.ad-table th,.ad-table td {border:1px solid var(--border); padding:.25rem .5rem; text-align:center}
+.ad-table th {background:var(--surface)}
+.ad-table .ad-nonzero {color:var(--accent); background:var(--tint); font-weight:bold}
+.ad-prose,.ad-section>details,#ad-cobar-result {max-width:54rem}
+.ad-prose h3 {margin-top:1.5rem}
+.adams pre,.ad-equation,.ad-word {white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word; font:1rem/1.6 var(--mono)}
+.adams pre,.ad-equation {background:var(--surface); border-left:2px solid var(--accent); padding:.65rem .9rem}
+.ad-prose math[display=block] {margin:1rem 0; max-width:100%}
+.ad-prose #adams-literature-title {font-size:1.2rem}
+.adams :focus-visible {outline:2px solid var(--accent); outline-offset:2px}
+.trace-examples {font-size:.92rem; color:var(--muted)}
+.adams .trace-examples button {margin:.2rem .15rem; min-height:2rem; font-size:.9rem}
+.trace-sequences {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap:1rem}
+.trace-sequences>div {padding:1rem; border-left:3px solid var(--accent); background:var(--surface)}
+.trace-sequences h4,.trace-sequences p {margin:.25rem 0 .6rem}
+.trace-math,.trace-coords {font:clamp(1.12rem,1.5vw,1.4rem)/1.65 var(--serif); color:var(--ink); overflow-wrap:anywhere}
+.trace-coords span {color:var(--muted)}
+.trace-sequences .trace-math {color:var(--accent)}
+#trace-ledger table {margin:.5rem 0}
+.moore-ends {display:grid; grid-template-columns:minmax(10rem,auto) 1fr; gap:.35rem 1.5rem; max-width:44rem}
+.moore-ends dt {color:var(--muted)}
+.moore-ends dd {margin:0}
+@media(max-width:760px){
+  .adams {margin-top:1.6rem}
+  .ad-head {grid-template-columns:1fr}
+  .stem-plot {display:none}
+  .stem-desk {grid-template-columns:minmax(0,1fr)}
+  .ad-head {padding:.45rem 0 1.1rem}
+  .ad-workbench {grid-template-columns:minmax(0,1fr)}
+  .ad-inspect {border-left:0; border-top:1px solid var(--border)}
+  .ad-plotbox {padding:.8rem .5rem}
+  .ad-plot-scroll {margin-right:-.3rem}
+  .ad-prose math[display=block] {font-size:clamp(.67rem,2.7vw,1rem)}
+}

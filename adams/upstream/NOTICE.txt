@@ -1,0 +1,25 @@
+SpectralSequences/sseq — Rust Ext resolution engine
+
+Upstream authors include Hood Chatham and Dexter Chua. The repository
+distributes its code under MIT or Apache License 2.0. Both upstream license
+texts are supplied in LICENSE-MIT.txt and LICENSE-APACHE.txt. Rust and registry
+dependency notices are supplied in THIRD-PARTY-NOTICES.txt.
+
+Source https://github.com/SpectralSequences/sseq/tree/abac919264bd5e55aaefe1345636570cc28147ab
+Build  https://github.com/SpectralSequences/sseq/tree/2a847b368b3c5050b4356f6d2188bc39a905adb0
+
+sseq_gui_wasm.js and sseq_gui_wasm_bg.wasm are unchanged Git blobs from the
+upstream gh-pages build. The binary identifies rustc 1.102.0-nightly
+(5df8c02af) and wasm-bindgen 0.2.130. SHA256SUMS.txt records exact content
+digests. The 36 presets in modules.json were repackaged from the original
+ext/steenrod_modules JSON files corresponding to the upstream calculator's
+menu. Individual files in the source and deployment have identical Git blobs.
+
+The local resolution.js and resolution-worker.js wrap the upstream WASM API.
+They request ConstructJson and Resolve, read the Main resolution, and expose
+all AddClass dimensions in the requested rectangle together with nonzero
+AddProduct matrices. A missing coordinate or worker failure aborts the result.
+The wrapper performs primary Ext computations. The original spectral sequence
+editor and native secondary resolution example are independently available at
+https://spectralsequences.github.io/sseq/ and
+https://github.com/SpectralSequences/sseq/blob/abac919264bd5e55aaefe1345636570cc28147ab/ext/examples/secondary.rs .
