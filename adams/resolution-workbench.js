@@ -66,6 +66,13 @@ export function mountResolutionWorkbench(root,getIndex,archive={id:'S_2',maxStem
     }
     url.hash=root.matches?.('details')?'atlas-compute':'resolution';
     el('resolution-link').href=url.href;
+    const editor=new URL('./calculator/',import.meta.url);
+    editor.search=new URLSearchParams({module:run.module,algebra:run.algebra,degree:run.degree});
+    if(position) {
+      editor.searchParams.set('stem',position.n);
+      editor.searchParams.set('s',position.s);
+    }
+    el('open-editor').href=editor.href;
   }
   function view(name) {
     page.hidden=name!=='page';table.hidden=name!=='table';

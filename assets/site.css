@@ -175,7 +175,7 @@ button, input { font: inherit; }
 }
 .brand-initial { font-family: var(--math-font); font-weight: 400; }
 .site-nav, .header-tools { display: flex; align-items: center; }
-.site-nav { flex-wrap: wrap; gap: .2rem clamp(.9rem, 1.95vw, 1.7rem); font-size: .88rem; font-weight: 550; }
+.site-nav { flex-wrap: wrap; gap: .2rem clamp(.7rem, 1.35vw, 1.4rem); font-size: .88rem; font-weight: 550; }
 .site-nav a, .search-link { padding-block: .5rem; white-space: nowrap; }
 .site-nav a[aria-current], .header-tools a[aria-current] { text-decoration: underline; text-underline-offset: .42em; color: var(--accent); }
 .header-tools { margin-inline-start: auto; gap: .8rem; font-size: .88rem; font-weight: 550; white-space: nowrap; }

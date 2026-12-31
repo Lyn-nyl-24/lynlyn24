@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; script-src &#39;self&#39; &#39;wasm-unsafe-eval&#39;; style-src &#39;self&#39;; img-src &#39;self&#39;; font-src &#39;self&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;; connect-src &#39;self&#39;; worker-src &#39;self&#39;">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adams calculator — Lynlyn24</title>
+  <meta name="description" content="Resolve Steenrod modules and explore conditional Adams differentials and products.">
+  <link rel="icon" type="image/svg+xml" href="../../assets/mark-2c336aa23429a860.svg">
+  <link rel="stylesheet" href="../../assets/site-7a689c8fd2fb39af.css">
+  <link rel="stylesheet" href="index.css?v=5ec13be00806b115">
+  <link rel="canonical" href="https://lyn-nyl-24.github.io/lynlyn24/adams/calculator/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Lynlyn24">
+  <meta property="og:title" content="Adams calculator — Lynlyn24">
+  <meta property="og:description" content="Resolve Steenrod modules and explore conditional Adams differentials and products.">
+  <meta property="og:url" content="https://lyn-nyl-24.github.io/lynlyn24/adams/calculator/">
+
+
+  <link rel="alternate" type="application/atom+xml" title="Lynlyn24" href="../../feed.xml">
+  <link rel="alternate" type="application/rss+xml" title="Lynlyn24 — Audio" href="../../podcast.xml">
+
+  <script defer src="../../assets/site-0a9e7421fd60ccba.js"></script>
+  <script defer src="d3-combined.js"></script>
+  <script type="module" src="index.js?v=6fd928ff2e0bde35"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="wordmark" href="../../" aria-label="Lynlyn24 home"><span class="brand-initial">𝕃</span>ynlyn24</a>
+    <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-navigation" aria-label="Open menu" hidden>≡</button>
+    <nav id="site-navigation" class="site-nav" aria-label="Main navigation"><a href="../../notes/">Notes</a><a href="../../books/">Books</a><a href="../../topologies/">Topologies</a><a href="../../algebras/">Algebras</a><a href="../" aria-current="location">Stable stems</a><a href="../../langlands/">Langlands</a><a href="../../stacks/">Stacks Project</a><a href="../../about/">About</a></nav>
+    <div class="header-tools">
+      <a class="search-link" href="../../search/">Search</a>
+      <button class="theme-button" type="button" aria-label="Dark theme" aria-pressed="false" hidden><span aria-hidden="true">☾</span></button>
+    </div>
+  </header>
+  <main id="main" tabindex="-1"><article id="sseq" lang="en">
+  <header class="ss-bar"><h1>Adams calculator</h1>
+    <a href="?modules=1" id="ss-new">Modules</a><span id="ss-label"></span>
+    <nav><a href="../">Recorded pages</a> <a href="#ss-guide">Guide</a></nav>
+  </header>
+  <div id="ss-tools" hidden>
+    <button id="ss-prev" aria-label="Previous page">‹</button><output id="ss-page">E2</output><button id="ss-next" aria-label="Next page">›</button>
+    <button id="ss-out" aria-label="Zoom out">−</button><button id="ss-in" aria-label="Zoom in">+</button><button id="ss-fit">Fit</button>
+    <button id="ss-clear">Deselect</button><output id="ss-cell" aria-label="Selected bidegree"></output>
+    <details id="ss-locate"><summary>Go to</summary><div>
+      <label>Stem <input type="number" id="ss-stem" value="15"></label>
+      <label>Filtration <input id="ss-filtration" type="number" value="1" min="0"></label><button id="ss-go">Go</button>
+    </div></details>
+    <button id="ss-focus" aria-pressed="false">Expand</button>
+  </div>
+  <div class="ss-state"><span id="ss-hint" role="status"></span><button type="button" id="ss-stop" hidden>Stop</button></div>
+  <div id="ss-workspace" hidden></div>
+  <p role="status" id="ss-conflicts"></p>
+  <details id="ss-result" hidden><summary>Resolution queries</summary><pre id="ss-output"></pre></details>
+  <div id="home" hidden>
+    <div class="ss-setup"><label>Maximum stem <input id="ss-degree" type="number" min="1" max="2147483647" step="1" value="40" required></label>
+      <label>Steenrod basis <select id="ss-algebra"><option value="milnor">Milnor</option><option value="adem">Adem</option></select></label>
+    </div>
+    <section>
+    <h2>p = 2</h2>
+    <div>
+        <a href="?module=S_2&amp;degree=40" class="flex-grid" data="S_2"> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">S_2</annotation></semantics></math></span> </a>
+        <a href="?module=C2&amp;degree=40" class="flex-grid" data="C2"> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo stretchy="false">(</mo><mn>2</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">C(2)</annotation></semantics></math></span> </a>
+        <a href="?module=Ceta&amp;degree=40" class="flex-grid" data="Ceta"> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo stretchy="false">(</mo><mi>η</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">C(\eta)</annotation></semantics></math></span> </a>
+        <a href="?module=Cnu&amp;degree=40" class="flex-grid" data="Cnu"> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo stretchy="false">(</mo><mi>ν</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">C(\nu)</annotation></semantics></math></span> </a>
+        <a href="?module=Csigma&amp;degree=40" class="flex-grid" data="Csigma">
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo stretchy="false">(</mo><mi>σ</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">C(\sigma)</annotation></semantics></math></span>
+        </a>
+        <a href="?module=C2_eta&amp;degree=40" class="flex-grid" data="C2_eta">
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo stretchy="false">(</mo><mn>2</mn><mo separator="true">,</mo><mi>η</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">C(2, \eta)</annotation></semantics></math></span>
+        </a>
+        <a href="?module=C2_sm_Ceta&amp;degree=40" class="flex-grid" data="C2_sm_Ceta">
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo stretchy="false">(</mo><mn>2</mn><mo stretchy="false">)</mo><mo>∧</mo><mi>C</mi><mo stretchy="false">(</mo><mi>η</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">C(2)\wedge C(\eta)</annotation></semantics></math></span>
+        </a>
+        <a href="?module=Z&amp;degree=40" class="flex-grid" data="Z"> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Z</mi></mrow><annotation encoding="application/x-tex">Z</annotation></semantics></math></span> </a>
+        <a href="?module=Joker&amp;degree=40" class="flex-grid" data="Joker"> Joker </a>
+        <a href="?module=DA1&amp;degree=40" class="flex-grid" data="DA1"> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mi>A</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">DA(1)</annotation></semantics></math></span> </a>
+        <a href="?module=RP4&amp;degree=40" class="flex-grid" data="RP4">
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mrow><mi mathvariant="normal">ℝ</mi><mi mathvariant="normal">ℙ</mi></mrow><mn>4</mn></msup></mrow><annotation encoding="application/x-tex">\mathbb{RP}^4</annotation></semantics></math></span>
+        </a>
+        <a href="?module=RP_inf&amp;degree=40" class="flex-grid" data="RP_inf">
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mrow><mi mathvariant="normal">ℝ</mi><mi mathvariant="normal">ℙ</mi></mrow><mi mathvariant="normal">∞</mi></msup></mrow><annotation encoding="application/x-tex">\mathbb{RP}^\infty</annotation></semantics></math></span>
+        </a>
+        <a href="?module=j&amp;degree=40" class="flex-grid" data="j"> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi></mrow><annotation encoding="application/x-tex">j</annotation></semantics></math></span> </a>
+        <a href="?module=j_mod_2&amp;degree=40" class="flex-grid" data="j_mod_2"> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi><mi mathvariant="normal">/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">j/2</annotation></semantics></math></span> </a>
+        <a href="?module=A-mod-Sq1-Sq2&amp;degree=40" class="flex-grid" data="A-mod-Sq1-Sq2">
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>S</mi><msup><mi>q</mi><mn>1</mn></msup><mo separator="true">,</mo><mi>S</mi><msup><mi>q</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">A/(Sq^1, Sq^2)</annotation></semantics></math></span>
+        </a>
+        <a href="?module=A-mod-Sq1-Sq2-Sq4&amp;degree=40" class="flex-grid" data="A-mod-Sq1-Sq2-Sq4">
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>S</mi><msup><mi>q</mi><mn>1</mn></msup><mo separator="true">,</mo><mi>S</mi><msup><mi>q</mi><mn>2</mn></msup><mo separator="true">,</mo><mi>S</mi><msup><mi>q</mi><mn>4</mn></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">A/(Sq^1, Sq^2, Sq^4)</annotation></semantics></math></span>
+        </a>
+        <a href="?module=ko&amp;degree=40" class="flex-grid" data="ko"> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mi>o</mi></mrow><annotation encoding="application/x-tex">ko</annotation></semantics></math></span> </a>
+        <a href="?module=ksp&amp;degree=40" class="flex-grid" data="ksp"> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mi>s</mi><mi>p</mi></mrow><annotation encoding="application/x-tex">ksp</annotation></semantics></math></span> </a>
+        <a href="?module=tmf2&amp;degree=40" class="flex-grid" data="tmf2"> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mi>m</mi><msub><mi>f</mi><mrow><mo stretchy="false">(</mo><mn>2</mn><mo stretchy="false">)</mo></mrow></msub></mrow><annotation encoding="application/x-tex">tmf_{(2)}</annotation></semantics></math></span> </a>
+        <a href="?module=y1_2&amp;degree=40" class="flex-grid" data="y1_2"> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo stretchy="false">(</mo><mn>1</mn><msub><mo stretchy="false">)</mo><mrow><mo stretchy="false">(</mo><mn>2</mn><mo stretchy="false">)</mo></mrow></msub></mrow><annotation encoding="application/x-tex">y(1)_{(2)}</annotation></semantics></math></span> </a>
+        <a href="?module=y2_2&amp;degree=40" class="flex-grid" data="y2_2"> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo stretchy="false">(</mo><mn>2</mn><msub><mo stretchy="false">)</mo><mrow><mo stretchy="false">(</mo><mn>2</mn><mo stretchy="false">)</mo></mrow></msub></mrow><annotation encoding="application/x-tex">y(2)_{(2)}</annotation></semantics></math></span> </a>
+        <a href="?module=tmf2_sm_DA1&amp;degree=40" class="flex-grid" data="tmf2_sm_DA1">
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mi>m</mi><msub><mi>f</mi><mrow><mo stretchy="false">(</mo><mn>2</mn><mo stretchy="false">)</mo></mrow></msub><mo>∧</mo><mi>D</mi><mi>A</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">tmf_{(2)} \wedge DA(1)</annotation></semantics></math></span>
+        </a>
+        <a href="?module=ko_sm_RP_inf&amp;degree=40" class="flex-grid" data="ko_sm_RP_inf">
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mi>o</mi><mo>∧</mo><msup><mrow><mi mathvariant="normal">ℝ</mi><mi mathvariant="normal">ℙ</mi></mrow><mi mathvariant="normal">∞</mi></msup></mrow><annotation encoding="application/x-tex">ko \wedge \mathbb{RP}^\infty</annotation></semantics></math></span>
+        </a>
+        <a href="?module=tmf_sm_RP_inf&amp;degree=40" class="flex-grid" data="tmf_sm_RP_inf">
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mi>m</mi><msub><mi>f</mi><mrow><mo stretchy="false">(</mo><mn>2</mn><mo stretchy="false">)</mo></mrow></msub><mo>∧</mo><msup><mrow><mi mathvariant="normal">ℝ</mi><mi mathvariant="normal">ℙ</mi></mrow><mi mathvariant="normal">∞</mi></msup></mrow><annotation encoding="application/x-tex">tmf_{(2)} \wedge \mathbb{RP}^\infty</annotation></semantics></math></span>
+        </a>
+        <a href="?module=C4&amp;degree=40" class="flex-grid" data="C4"> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo stretchy="false">(</mo><mn>4</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">C(4)</annotation></semantics></math></span> </a>
+        <a href="?module=Ceta2&amp;degree=40" class="flex-grid" data="Ceta2"> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo stretchy="false">(</mo><msup><mi>η</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">C(\eta^2)</annotation></semantics></math></span> </a>
+        <a href="?module=C2v14&amp;degree=40" class="flex-grid" data="C2v14">
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo stretchy="false">(</mo><mn>2</mn><mo separator="true">,</mo><msubsup><mi>v</mi><mn>1</mn><mn>4</mn></msubsup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">C(2, v_1^4)</annotation></semantics></math></span>
+        </a>
+    </div>
+</section>
+<section>
+    <h2>p = 3</h2>
+    <div>
+        <a href="?module=S_3&amp;degree=40" class="flex-grid" data="S_3"> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mn>3</mn></msub></mrow><annotation encoding="application/x-tex">S_3</annotation></semantics></math></span> </a>
+        <a href="?module=C3&amp;degree=40" class="flex-grid" data="C3"> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo stretchy="false">(</mo><mn>3</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">C(3)</annotation></semantics></math></span> </a>
+        <a href="?module=C3v1&amp;degree=40" class="flex-grid" data="C3v1"> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo stretchy="false">(</mo><mn>3</mn><mo separator="true">,</mo><msub><mi>v</mi><mn>1</mn></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">C(3, v_1)</annotation></semantics></math></span> </a>
+        <a href="?module=C3v1b1&amp;degree=40" class="flex-grid" data="C3v1b1">
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo stretchy="false">(</mo><mn>3</mn><mo separator="true">,</mo><msub><mi>v</mi><mn>1</mn></msub><mo separator="true">,</mo><msub><mi>β</mi><mn>1</mn></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">C(3, v_1, \beta_1)</annotation></semantics></math></span>
+        </a>
+        <a href="?module=C9&amp;degree=40" class="flex-grid" data="C9"> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo stretchy="false">(</mo><mn>9</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">C(9)</annotation></semantics></math></span> </a>
+        <a href="?module=Calpha&amp;degree=40" class="flex-grid" data="Calpha">
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo stretchy="false">(</mo><mi>α</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">C(\alpha)</annotation></semantics></math></span>
+        </a>
+        <a href="?module=X3&amp;degree=40" class="flex-grid" data="X3">
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo stretchy="false">(</mo><mi>α</mi><mo separator="true">,</mo><mi>α</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">C(\alpha, \alpha)</annotation></semantics></math></span>
+        </a>
+        <a href="?module=y1_3&amp;degree=40" class="flex-grid" data="y1_3"> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo stretchy="false">(</mo><mn>1</mn><msub><mo stretchy="false">)</mo><mrow><mo stretchy="false">(</mo><mn>3</mn><mo stretchy="false">)</mo></mrow></msub></mrow><annotation encoding="application/x-tex">y(1)_{(3)}</annotation></semantics></math></span> </a>
+        <a href="?module=y2_3&amp;degree=40" class="flex-grid" data="y2_3"> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo stretchy="false">(</mo><mn>2</mn><msub><mo stretchy="false">)</mo><mrow><mo stretchy="false">(</mo><mn>3</mn><mo stretchy="false">)</mo></mrow></msub></mrow><annotation encoding="application/x-tex">y(2)_{(3)}</annotation></semantics></math></span> </a>
+    </div>
+</section>
+    <section><h2>Local files</h2><div class="ss-import">
+      <label>Module JSON<input type="file" id="json-upload" accept=".json,application/json"></label>
+      <label>Load history<input type="file" id="history-upload"></label>
+    </div></section>
+  </div>
+  <dialog is="my-dialog" id="unitsseq-dialog" header="Select element to multiply with">
+    <section id="unitsseq-body"></section>
+    <footer><button type="button" id="modal-more" class="button">Show more</button>
+      <button type="submit" class="button">Close</button>
+      <button type="button" id="modal-diff" class="button">Add differential</button>
+      <button type="button" id="modal-ok" class="button">OK</button></footer>
+  </dialog>
+  <noscript>Enable JavaScript to run the calculator. <a href="../">Read the archived chart</a>.</noscript>
+  <section id="ss-guide" class="prose note-body">
+    <h2>Reading a calculation</h2>
+    <p>Each dot represents one basis element in bidegree <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>s</mi><mo separator="true">,</mo><mi>s</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(t-s,s)</annotation></semantics></math></span> of the mod-<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> Adams spectral sequence. The local resolver computes <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">E_2</annotation></semantics></math></span> from the chosen Steenrod module. Product lines show nonzero entries of multiplication matrices. Select a dot to see its name, decompositions, potential differential targets and products. Select an empty region to return to the main panel.</p>
+    <p><strong>Later pages are conditional.</strong> The editor applies your assumptions and the Leibniz rule. A gap above the displayed slope or outside the resolution window gives no vanishing theorem. Red error classes indicate incompatible data. Even a consistent experiment cannot by itself certify a differential, convergence or a hidden extension. Compare with the <a href="../?stem=15&amp;s=1&amp;page=2">recorded sphere data</a>.</p>
+    <h3>Try a differential</h3>
+    <p>In the <a href="?module=S_2&amp;degree=40">mod-2 sphere</a>, select <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mn>15</mn><mo separator="true">,</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(15,1)</annotation></semantics></math></span> and open Diff. Choose <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">d_2</annotation></semantics></math></span> or use Add Differential and select <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mn>14</mn><mo separator="true">,</mo><mn>3</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(14,3)</annotation></semantics></math></span>. The two one-dimensional bases give input vectors <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">[</mo><mn>1</mn><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">[1]</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">[</mo><mn>1</mn><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">[1]</annotation></semantics></math></span>. This models <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mn>2</mn></msub><mo stretchy="false">(</mo><msub><mi>h</mi><mn>4</mn></msub><mo stretchy="false">)</mo><mo>=</mo><msub><mi>h</mi><mn>0</mn></msub><msubsup><mi>h</mi><mn>3</mn><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">d_2(h_4)=h_0 h_3^2</annotation></semantics></math></span>. Advance to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mn>3</mn></msub></mrow><annotation encoding="application/x-tex">E_3</annotation></semantics></math></span> and check both positions. Undo restores the previous calculation. With a larger basis, enter one residue per row, such as <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">[</mo><mn>1</mn><mo separator="true">,</mo><mn>0</mn><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">[1,0]</annotation></semantics></math></span>, in the indicated page basis.</p>
+    <p>In Prod, toggle a product or adjust its color, bend and dash pattern. On a module over the sphere, Add opens the unit chart. Hist lists assumptions. Save downloads a local command file. Choose Modules and Load history to replay it. The selected module and maximum stem appear in a preset link. Unsubmitted edits and display settings stay in the current tab. Start with small bounds, since larger resolutions may use considerable memory.</p>
+    <details><summary>Keyboard and sources</summary>
+      <p>← and → change page. Shift+J and Shift+K change the sidebar tab. Select a source, press D and choose a target. P marks a permanent class, N edits a name and M creates a product on the unit. X followed by a class asks for its resolution representative. Y followed by a class lists resolution generators. A lowercase letter is sufficient for these single-key commands. Escape leaves the expanded view or clears a selection.</p>
+      <p>Adapted from the <a href="https://spectralsequences.github.io/sseq/">Spectral Sequences Project calculator</a> and its <a href="https://github.com/SpectralSequences/sseq/tree/abac919264bd5e55aaefe1345636570cc28147ab/web_ext/sseq_gui">source</a>. See also <a href="https://arxiv.org/abs/2105.07628">Chua on the Adams third page</a>, <a href="../calculations/#algorithms">algorithms and reproduction</a>, <a href="NOTICE.txt">interface credits</a> and <a href="../upstream/NOTICE.txt">engine versions</a>.</p>
+    </details>
+  </section>
+</article></main>
+  <footer class="site-footer">
+    <a class="footer-name" href="../../" aria-label="Lynlyn24"><span class="brand-initial">𝕃</span>ynlyn24</a>
+    <a href="../../about/">About and privacy</a>
+    <a href="../../contact/">Contact</a>
+    <a href="../../license/">License and citation</a>
+    <a href="../../feed.xml">Feed</a>
+    <a href="../../audio/">Audio</a>
+    <a href="../../write/">Editor</a>
+  </footer>
+</body>
+</html>

@@ -157,3 +157,46 @@
   #atlas #atlas-inspect {margin-left:auto}
 }
 @media print{.ax-grid{height:38rem}.ax-actions,.ax-plot-tools,.ax-pager,.ax-spectrum-line{display:none}#atlas-math{display:block}}
+
+/* Recorded data and conditional calculations share a single, quiet chart surface. */
+body #atlas[data-spectrum] {
+  --ax-raised:var(--paper);--ax-surface:var(--paper);
+  --ax-selected:color-mix(in srgb,var(--accent) 6%,var(--paper));
+  max-width:115rem;padding-inline:clamp(.4rem,1.3vw,1.2rem)
+}
+#atlas[data-spectrum] .ax-bar {padding-block:.55rem;gap:.35rem .9rem}
+#atlas[data-spectrum] .ax-bar h1 {font-size:clamp(1.35rem,2.1vw,1.8rem);letter-spacing:-.03em}
+#atlas[data-spectrum] .ax-bar .ax-actions {gap:.35rem 1rem}
+#atlas[data-spectrum] [data-editor-link] {color:var(--accent)}
+#atlas[data-spectrum] .ax-controls {margin-bottom:0}
+#atlas[data-spectrum] .ax-controls .ax-pages {min-height:2.7rem;padding-block:.18rem;padding-left:.2rem}
+#atlas[data-spectrum] .ax-pages .ax-tabs button,
+#atlas[data-spectrum] .ax-view-switch button {
+  border:0;border-radius:0;background:transparent;box-shadow:none;border-bottom:2px solid transparent
+}
+#atlas[data-spectrum] .ax-pages .ax-tabs [aria-pressed=true],
+#atlas[data-spectrum] .ax-view-switch [aria-pressed=true] {
+  color:var(--accent);border-bottom-color:currentColor
+}
+#atlas[data-spectrum] .ax-controls .ax-compute>summary {border:none;top:.19rem}
+#atlas[data-spectrum] :is(.ax-chart,.ax-index,.ax-view-switch) {border:0;background:none;border-radius:0;box-shadow:none}
+#atlas[data-spectrum] .ax-grid {gap:0;border-bottom:1px solid var(--ax-rule)}
+#atlas[data-spectrum] .ax-chart .ax-chart-head {padding:.25rem .45rem}
+#atlas[data-spectrum] .ax-chart-head h2 {font-size:1.28rem}
+#atlas[data-spectrum] .ax-index :is(button,#atlas-group-open),#atlas[data-spectrum] .ax-readout #atlas-inspect {
+  border:0;box-shadow:none;border-radius:0
+}
+#atlas[data-spectrum] .ax-index section>header {padding:.5rem .85rem .35rem}
+#atlas[data-spectrum] .ax-index h2 {font-size:1.22rem}
+#atlas[data-spectrum] .ax-index #atlas-group-open {background:transparent;padding:.25rem .5rem}
+#atlas[data-spectrum] .ax-chart .ax-readout {padding-block:.1rem}
+#atlas[data-spectrum] .ax-chart .ax-readout #atlas-cell {min-height:2.55rem}
+#atlas[data-spectrum] .ax-chart .ax-readout #atlas-inspect {color:var(--accent)}
+@media(min-width:781px){
+  #atlas[data-spectrum] .ax-index {border-left:1px solid var(--ax-rule)}
+  #atlas[data-spectrum] .ax-grid {height:max(29rem,calc(100svh - 11.8rem));grid-template-columns:minmax(0,1fr) clamp(17.5rem,23%,23rem)}
+}
+@media(max-width:780px){
+  #atlas[data-spectrum] .ax-index {border-top:1px solid var(--ax-rule)}
+  #atlas[data-spectrum] .ax-actions {width:100%;margin:0;font-size:.82rem}
+}

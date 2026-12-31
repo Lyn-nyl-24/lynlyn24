@@ -301,6 +301,9 @@ export function mountPlot(element, dataset, callbacks = {}) {
   },{passive:false});
   listen(svg,'keydown',event=>{
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (callbacks.onPage && ['PageUp','PageDown'].includes(event.key)) {
+      event.preventDefault();callbacks.onPage(event.key==='PageUp'?1:-1);return;
+    }
     const direction={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowDown:[0,-1],ArrowUp:[0,1]}[event.key];
     if (direction) {
       event.preventDefault();

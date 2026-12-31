@@ -63,6 +63,7 @@ async function start() {
   let cohomologyPanel,cohomologyLoading;
   const plot=mountPlot(el('plot'),sphere,{
     onSelect:(n,s)=>{pickCell(n,s,true);},
+    onPage:delta=>root.querySelector('[data-page="'+(state.page+delta)+'"]')?.click(),
     onEdge:edge=>chooseRecord(edge.records[0],'source',true),
   });
 
@@ -193,6 +194,13 @@ async function start() {
       anchor.href=target.href;
     }
     const cell=atlas.index.get(n+','+s);
+    const editor=root.querySelector('[data-editor-link]');
+    if(editor){
+      const link=new URL(editor.href);
+      if(n<=40&&s<=25) {link.searchParams.set('stem',n);link.searchParams.set('s',s);}
+      else {link.searchParams.delete('stem');link.searchParams.delete('s');}
+      editor.href=link.href;
+    }
     const step=transition(sphere,cell,Math.min(page,12));
     el('title').innerHTML=tex('E_{'+page+'}^{s,t}');
     el('cell').innerHTML=positionHtml(n,s,page,atlas.dimension(n,s,page),step?.[page===13?4:0],cell?.[2]??[]);
