@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en">
+  <title>Lynlyn24 — Linear algebra</title>
+  <subtitle>Vector spaces and linear maps</subtitle>
+  <id>https://lyn-nyl-24.github.io/lynlyn24/topics/mathematics/linear-algebra/</id>
+  <link href="https://lyn-nyl-24.github.io/lynlyn24/topics/mathematics/linear-algebra/"/>
+  <link rel="self" href="https://lyn-nyl-24.github.io/lynlyn24/topics/mathematics/linear-algebra/feed.xml"/>
+  <author><name>Lynlyn24</name></author>
+  <updated>2026-11-12T06:44:40.000Z</updated>
+  <entry>
+    <title>Linear maps and kernels</title>
+    <id>https://lyn-nyl-24.github.io/lynlyn24/tag/0001/</id>
+    <link href="https://lyn-nyl-24.github.io/lynlyn24/tag/n0002/"/>
+    <published>2026-11-12T06:44:40.000Z</published>
+    <updated>2026-11-12T06:44:40.000Z</updated>
+    <summary>Describe the fibres of a linear map as cosets of its kernel.</summary>
+    <category term="Mathematics"/><category term="Linear algebra"/>
+  </entry>
+</feed>

@@ -16,13 +16,14 @@
     let active;
     let pending;
     let chapterEnd;
+    let playbackRequest = 0;
     function clock(seconds) {
       const whole = Math.floor(seconds);
       return Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0');
     }
     function update() {
       const playing = !audio.paused && !audio.ended;
-      const duration = Number.isFinite(audio.duration) ? audio.duration : Number(position.max);
+      const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : Number(position.max);
       const elapsed = pending ?? audio.currentTime;
       position.max = duration;
       position.value = elapsed;
@@ -57,19 +58,33 @@
       }
       update();
     }
-    function start() {
+    function pause() {
+      playbackRequest++;
+      audio.pause();
+    }
+    async function start() {
+      const request = ++playbackRequest;
       error.hidden = true;
-      audio.play().catch(() => {
-        if (audio.error) error.hidden = false;
+      try {
+        await audio.play();
+      } catch (reason) {
+        // A playback policy denial rejects play() without setting audio.error.
+        // A later play or pause supersedes the earlier request.
+        if (request !== playbackRequest) return;
+        if (audio.error || reason?.name !== 'AbortError') error.hidden = false;
         update();
-      });
+      }
     }
     audio.addEventListener('loadedmetadata', () => pending === undefined ? update() : seek(pending));
-    for (const event of ['play', 'pause', 'ended', 'seeked']) audio.addEventListener(event, update);
+    for (const event of ['play', 'pause', 'ended', 'seeked', 'durationchange']) audio.addEventListener(event, update);
     audio.addEventListener('timeupdate', () => {
-      if (chapterEnd !== undefined && audio.currentTime >= chapterEnd) {
+      if (chapterEnd !== undefined && pending === undefined && !audio.seeking && audio.currentTime >= chapterEnd) {
+        const boundary = chapterEnd;
         chapterEnd = undefined;
-        audio.pause();
+        pause();
+        // timeupdate may arrive several frames into the following chapter.
+        // Resume at the actual boundary instead of losing its opening words.
+        if (audio.currentTime > boundary) audio.currentTime = boundary;
       }
       update();
     });
@@ -77,7 +92,7 @@
     play.addEventListener('click', () => {
       chapterEnd = undefined;
       if (audio.paused) start();
-      else audio.pause();
+      else pause();
     });
     position.addEventListener('input', () => {
       chapterEnd = undefined;

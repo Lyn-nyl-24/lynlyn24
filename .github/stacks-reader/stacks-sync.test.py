@@ -3,6 +3,8 @@ import json
 import unittest
 from datetime import date
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location("sync", Path(__file__).with_name("stacks-sync.py"))
 sync = importlib.util.module_from_spec(spec)
@@ -55,6 +57,39 @@ class SyncTests(unittest.TestCase):
         entries = {tag:["lemma","1.1.1",[]] for tag in tags}
         chosen = sync.select(entries, {}, set(tags), {}, 2, date(2026,12,1), {"0005"})
         self.assertEqual(set(chosen), {"0005","0001"})
+
+    def test_one_slot_prioritizes_new_then_changed_then_oldest(self):
+        today = date(2026,12,1)
+        entries = {tag:["lemma","1.1.1",[]] for tag in ("0001","0002","0003")}
+        archive = {"0001","0002"}
+        state = {}
+        dirty = {"0002"}
+        for expected in ("0003","0002","0001"):
+            chosen = sync.select(entries, {}, archive, state, 1, today, dirty)
+            self.assertEqual(set(chosen), {expected})
+            dirty.discard(expected)
+            state[expected] = [chosen[expected], today.isoformat()]
+
+    def test_staged_metadata_uses_consistent_line_endings_and_tracks_pending(self):
+        entries = {tag:["lemma","1.1.1",[]] for tag in ("0001","0002","0003")}
+        source = ("a"*40, {}, [], {}, {})
+        with TemporaryDirectory() as tmp, patch.object(sync, "sources", return_value=source), \
+             patch.object(sync, "read_structure", return_value=(entries, {})), \
+             patch.object(sync, "fetch", return_value="fixture"):
+            data = Path(tmp)
+            stage = data/"batch"
+            archive = data/"archive.json"
+            archive.write_bytes(b'{"groups":[["lemma","000100020003"]]}')
+            (data/"catalog.json").write_bytes(b'{"active":"000100020003"}')
+            (data/"observed.json").write_bytes(b'{"pending":["0002","0003"]}')
+            (data/"state.json").write_bytes(b'{"0000":["historical","2020-01-01"]}')
+            sync.collect(data, data, stage, 1, archive)
+            self.assertEqual(json.loads((stage/"input.jsonl").read_bytes())[0], "0002")
+            self.assertEqual(json.loads((stage/"observed.json").read_bytes())["pending"], ["0003"])
+            self.assertEqual(json.loads((stage/"catalog.json").read_bytes())["ready"], "0002")
+            for name in ("input.jsonl", "catalog.json", "observed.json", "state.json"):
+                self.assertTrue((stage/name).read_bytes().endswith(b"\n"))
+                self.assertNotIn(b"\r", (stage/name).read_bytes())
 
 
 if __name__ == "__main__":

@@ -1,13 +1,12 @@
 import { createDeduction, opposite } from './property-deduction-0c160233a10aea24.js';
 
 const byId = id => document.getElementById(id);
-const data = JSON.parse(byId('property-data').content.textContent);
+const template = byId('property-data');
+const data = JSON.parse(template.content.textContent);
+template.remove();
+template.content.replaceChildren();
 const entries = new Map(data.entries.map(entry => [entry.id,entry]));
-const records = [...document.querySelectorAll('[data-record]')];
 const normalize = value => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('π','pi');
-const searchable = records.map(record => [record,normalize(record.dataset.search),
-  new Set(record.dataset.externalIds.toLowerCase().split(' ')),new Set(record.dataset.stacksTags.toLowerCase().split(' ')),
-  new Set(record.dataset.directTags.toLowerCase().split(' '))]);
 const search = byId('database-query'), kind = byId('database-kind'), topic = byId('database-topic'), role = byId('database-role');
 const discipline = byId('database-discipline');
 const evidence = byId('database-evidence');
@@ -20,8 +19,19 @@ const statementMatch = byId('database-statement-match');
 const statementPage = statementMatch.href;
 const formalTags = new Set(data.formalTags.match(/.{4}/g));
 const clearFilters = byId('database-clear');
-const clusters = [...document.querySelectorAll('.property-cluster')];
-const sections = [...document.querySelectorAll('.property-group')];
+// Cache the hierarchy once. Searching must not query thousands of nested
+// references or rewrite already-hidden rows on each keystroke.
+const sections = Array.from(document.querySelectorAll('.property-group'),section => ({
+  section, clusters:Array.from(section.querySelectorAll('.property-cluster'),cluster => ({
+    cluster, records:Array.from(cluster.querySelectorAll('[data-record]'),record => ({
+      record, row:data.search[record.id],
+    })),
+  })),
+}));
+
+function setHidden(element,hidden) {
+  if (element.hidden !== hidden) element.hidden = hidden;
+}
 
 function filter() {
   const external = [];
@@ -38,21 +48,33 @@ function filter() {
     return ' ';
   });
   const terms = query.trim().split(/\s+/).filter(Boolean);
-  let visible = 0;
-  for (const [record,index,externalIds,stacksTags,directTags] of searchable) {
-    record.hidden = (kind.value !== '' && kind.value !== record.dataset.kind)
-      || (topic.value !== '' && topic.value !== record.dataset.topic && topic.value !== record.dataset.subject)
-      || (role.value !== '' && role.value !== record.dataset.role)
-      || (discipline.value !== '' && discipline.value !== record.dataset.discipline)
-      || (evidence.value === 'one' && record.dataset.referenceCount !== '1')
-      || (evidence.value === 'multiple' && record.dataset.referenceCount === '1')
-      || (evidence.value === 'checked' && !record.hasAttribute('data-checked-passage'))
-      || !terms.every(term => index.includes(term)) || !external.every(id => externalIds.has(id)) ||
-      !stacks.every(id => stacksTags.has(id)) || !direct.every(id => directTags.has(id));
-    if (!record.hidden) visible++;
+  const allowed = data.facets.map(facet =>
+    (!kind.value || kind.value === facet.kind) &&
+    (!topic.value || topic.value === facet.topic || topic.value === facet.subject) &&
+    (!role.value || role.value === facet.role) &&
+    (!discipline.value || discipline.value === facet.discipline) &&
+    (evidence.value !== 'one' || facet.referenceCount === 1) &&
+    (evidence.value !== 'multiple' || facet.referenceCount > 1) &&
+    (evidence.value !== 'checked' || facet.checked));
+  function matches([facet,index,externalIds,stacksTags,directTags]) {
+    return allowed[facet] && terms.every(term => index.includes(term)) &&
+      external.every(id => externalIds.includes(id)) && stacks.every(id => stacksTags.includes(id)) &&
+      direct.every(id => directTags.includes(id));
   }
-  for (const cluster of clusters) cluster.hidden = !cluster.querySelector('[data-record]:not([hidden])');
-  for (const section of sections) section.hidden = !section.querySelector('.property-cluster:not([hidden])');
+  let visible = 0;
+  for (const {section,clusters} of sections) {
+    const beforeSection = visible;
+    for (const {cluster,records} of clusters) {
+      const beforeCluster = visible;
+      for (const {record,row} of records) {
+        const show = matches(row);
+        setHidden(record,!show);
+        if (show) visible++;
+      }
+      setHidden(cluster,visible === beforeCluster);
+    }
+    setHidden(section,visible === beforeSection);
+  }
   resultCount.textContent = visible === 0 ? 'No matching records.' : visible + ' matching records';
   const raw = search.value.trim();
   const formal = /^(?:(?:stacks|direct)[:\s]+|s-)?([a-z0-9]{4})$/i.exec(raw)?.[1].toUpperCase();

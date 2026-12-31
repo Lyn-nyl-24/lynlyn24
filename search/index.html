@@ -7,7 +7,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Search — Lynlyn24</title>
   <meta name="description" content="Find notes, books, references and atlas records.">
-  <link rel="stylesheet" href="../assets/site-8c2ad0e0178e3076.css">
+  <link rel="icon" type="image/svg+xml" href="../assets/mark-2c336aa23429a860.svg">
+  <link rel="stylesheet" href="../assets/site-aebb728a58ccfe49.css">
   <link rel="canonical" href="https://lyn-nyl-24.github.io/lynlyn24/search/">
 
   <meta property="og:type" content="website">
@@ -16,30 +17,33 @@
   <meta property="og:description" content="Find notes, books, references and atlas records.">
   <meta property="og:url" content="https://lyn-nyl-24.github.io/lynlyn24/search/">
 
+
   <link rel="alternate" type="application/atom+xml" title="Lynlyn24" href="../feed.xml">
   <link rel="alternate" type="application/rss+xml" title="Lynlyn24 — Audio" href="../podcast.xml">
 
-  <script defer src="../assets/site-fbcb4af4c63ecca3.js"></script>
-  <script type="module" src="../assets/search-e21a31fdbc54db5d.js"></script>
+  <script defer src="../assets/site-0a9e7421fd60ccba.js"></script>
+  <script type="module" src="../assets/search-0d009e7525d133d8.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
-    <a class="wordmark" href="../" aria-label="Lynlyn24"><span class="brand-initial">𝕃</span>ynlyn24</a>
+    <a class="wordmark" href="../" aria-label="Lynlyn24 home"><span class="brand-initial">𝕃</span>ynlyn24</a>
     <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-navigation" aria-label="Open menu" hidden>≡</button>
-    <nav id="site-navigation" class="site-nav" aria-label="Main navigation"><a href="../">INDEX</a><a href="../books/">BOOKS</a><a href="../notes/">NOTES</a><a href="../topologies/">TOPOLOGIES</a><a href="../algebras/">ALGEBRAS</a><a href="../adams/">STABLE STEMS</a><a href="../stacks/">STACKS PROJECT</a><a href="../about/">ABOUT</a></nav>
+    <nav id="site-navigation" class="site-nav" aria-label="Main navigation"><a href="../notes/">Notes</a><a href="../books/">Books</a><a href="../topologies/">Topologies</a><a href="../algebras/">Algebras</a><a href="../adams/">Stable stems</a><a href="../stacks/">Stacks Project</a><a href="../about/">About</a></nav>
     <div class="header-tools">
-      <a href="./">Search</a>
+      <a class="search-link" href="./" aria-current="page">Search</a>
       <button class="theme-button" type="button" aria-label="Dark theme" aria-pressed="false" hidden><span aria-hidden="true">☾</span></button>
     </div>
   </header>
   <main id="main" tabindex="-1"><section class="listing search-page">
     <h1>Search</h1>
-    <div class="search-controls" role="search" data-search-panel data-index="../assets/search-index-109dbe9bf0cfa17d.js" data-stacks="../assets/stacks-reference-data-a340e12b7e477900.js" data-root="../" hidden>
+    <div class="search-controls" role="search" data-search-panel data-index="../assets/search-index-0eabb49f46af865e.js" data-stacks="../assets/stacks-reference-data-5889f86fcd02e84b.js" data-root="../" hidden>
       <label for="query">Words, titles or permanent tags</label>
-      <input id="query" type="search" autocomplete="off" spellcheck="false">
+      <input id="query" type="search" autocomplete="off" spellcheck="false" aria-controls="search-results" aria-describedby="search-hint">
+      <p id="search-hint">Try “étale morphism”, “<span lang="ko">에탈 사상</span>” or “Tag 0ELQ”. Press Enter to focus the first result.</p>
       <label for="search-kind">Collection</label>
-      <select id="search-kind"><option value="">All collections</option><option>Note</option><option>Book</option><option>Chapter</option><option>Topic</option><option>Reference</option><option>Atlas</option><option>Stacks</option><option>π-Base</option></select>
+      <select id="search-kind" aria-controls="search-results"><option value="">All collections</option><option>Note</option><option>Book</option><option>Chapter</option><option>Topic</option><option>Reference</option><option>Calculator</option><option>Atlas</option><option>Stacks</option><option>π-Base</option></select>
+      <button id="search-reset" type="button" hidden>Clear search</button>
       <p id="search-status" role="status" aria-atomic="true"></p>
     </div>
     <ul id="search-results" class="note-list"></ul>

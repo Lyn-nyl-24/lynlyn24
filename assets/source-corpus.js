@@ -271,7 +271,7 @@ if (piCheck) {
   piCheck.hidden = false;
   const find = id => document.getElementById(id);
   const premise = find('pi-premise'), goal = find('pi-goal'), assumptions = find('pi-assumptions');
-  const outcome = find('pi-proof'), selected = new Map();
+  const goalValue = find('pi-goal-value'), outcome = find('pi-proof'), selected = new Map();
   const {properties,rules,facts} = JSON.parse(find('pi-theory').content.textContent);
   const names = new Map(properties);
   const ordered = [...properties].sort((a,b) => a[1].localeCompare(b[1]));
@@ -279,6 +279,7 @@ if (piCheck) {
     select.replaceChildren(...ordered.map(([id,name]) => new Option(name + ' · ' + id,id)));
   }
   if (names.has('P000075') && names.has('P000073')) { premise.value = 'P000075'; goal.value = 'P000073'; }
+  for (const select of [goal,goalValue]) select.addEventListener('change', () => outcome.replaceChildren());
   function renderAssumptions() {
     assumptions.replaceChildren(...[...selected].map(([key,[id,value]]) => {
       const row = document.createElement('li'), remove = document.createElement('button');
@@ -300,7 +301,7 @@ if (piCheck) {
   let check;
   find('pi-run').addEventListener('click',() => {
     check ??= compilePiTheory(properties.map(([id]) => id),rules,facts);
-    const answer = check([...selected.values()],[goal.value,find('pi-goal-value').value === 'yes']);
+    const answer = check([...selected.values()],[goal.value,goalValue.value === 'yes']);
     const labels = {proved:'Follows from the entered hypotheses in Pi-Base',
       inconsistent:'The entered hypotheses conflict in Pi-Base',
       counterexample:'A space with the required explicit traits refutes this implication',

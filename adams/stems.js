@@ -1,4 +1,5 @@
 import {formula,tex,marked} from './tex.js';
+import {imageOfJ} from './operations.js';
 
 // Convert an explicit primary presentation to invariant factors. A row such
 // as [2,2,4,9] represents cyclic summand orders, never exponents.
@@ -47,7 +48,7 @@ export function stableGroup(n, table, sphere) {
   if (n < 0) return {n,kind:'connective',alternatives:[assemble([])]};
   if (n === 0) return {n,kind:'degree',rank:1};
   const row = table.rows.find(([stem]) => stem === n);
-  if (!row) return {n,kind:'outside',integralRange:[0,90],
+  if (!row) return {n,kind:'outside',integralRange:[0,90],imageJ:imageOfJ(n),
     ...(n===126 ? {partialResult:'h6^2 is permanent and detects a Kervaire invariant one class.',source:'https://arxiv.org/abs/2412.10879'} : {})};
   const [,options,odd,periodic] = row;
   // BIX §1.2 replaces only the v1-torsion column. The periodic part in
@@ -55,7 +56,7 @@ export function stableGroup(n, table, sphere) {
   const corrections = {70:[2,2,2,2,2,2,4],71:[2,2,2,2,2,4,8]};
   const variants = corrections[n] ? [corrections[n]] : options;
   const alternatives = variants.map(two => assemble([...two,...odd,...periodic]));
-  const result = {n,kind:'table',alternatives,tableRow:row,source:table.source};
+  const result = {n,kind:'table',alternatives,tableRow:row,source:table.source,imageJ:imageOfJ(n)};
   if (corrections[n] || n===82 || n===83) result.supplement = 'https://doi.org/10.1007/s42543-025-00098-y';
   if (corrections[n]) result.correctedTwoPrimaryV1Torsion = corrections[n];
   if ([84,85,90].includes(n)) {
@@ -96,11 +97,25 @@ export function groupText(orders) {
   return runs.map(([n,k])=>k===1?'ℤ/'+n:'(ℤ/'+n+')<sup>'+k+'</sup>').join(' ⊕ ');
 }
 
+function jDetails(imageJ) {
+  if (!imageJ) return '';
+  const {n, domain, order, k, quotient, sources} = imageJ;
+  const source = domain === '0' ? '0' : domain === 'Z' ? '\\mathbb Z' : '\\mathbb Z/2';
+  const image = order === '1' ? '0' : '\\mathbb Z/'+order;
+  const reason = k ? 'For '+tex('k='+k)+', reducing the Bernoulli quotient gives '+
+    tex('B_{'+(2*k)+'}/'+(4*k)+'=\\frac{'+quotient[0]+'}{'+quotient[1]+'}')+'. Its positive denominator is the image order.' :
+    domain === '0' ? 'The source vanishes by Bott periodicity.' : 'The stable real J-homomorphism is injective in this degree.';
+  return '<details class="stem-derivation" data-method="j"><summary>Real J-homomorphism · '+tex('\\operatorname{im} J_{'+n+'}\\cong '+image)+'</summary>'+
+    '<p>'+tex('\\pi_{'+n+'}(SO)\\cong '+source)+'. '+reason+' This determines a subgroup of the integral stem. '+
+    '<a href="'+sources[0]+'">Adams, §1</a> · <a href="'+sources[1]+'">Quillen, Theorem 1.1</a></p></details>';
+}
+
 export function resultHtml(result,{chartLinks=true}={}) {
   const {n,kind} = result;
   const symbol = 'π_{'+n+'}^{S}';
   if (kind === 'outside') return '<h2 class="stem-output-heading">Stem ' + n + '</h2><p>The integral tables in this edition cover stems 1–90.</p>' +
     (n===126 ? '<p>At the prime 2, '+tex('h_6^2')+' detects a Kervaire invariant one class in this stem. The theorem determines this class. The full integral group is outside the table. <a href="https://arxiv.org/abs/2412.10879">Lin–Wang–Xu, Theorem 1.4</a></p>' : '') +
+    jDetails(result.imageJ) +
     (chartLinks && n<=126 ? '<a href="#sphere-chart" data-view-stem="' + n + '">Inspect this stem in the Adams chart</a>' : '');
   if (kind === 'degree' || kind === 'connective') return '<p class="stem-result-label">Integral stable group</p><div class="stem-formula">' +
     formula(symbol + ' ≅ ' + (kind === 'degree' ? 'ℤ' : '0')) + '</div><p>' + (kind==='degree' ?
@@ -129,7 +144,7 @@ export function resultHtml(result,{chartLinks=true}={}) {
       'Only one of the two tabulated orders fits. ') + '<a href="' +
     result.pageBound.source+'">Lin–Wang–Xu data</a>. ';
   return '<p class="stem-result-label">' + (ambiguous?'Integral group · candidates in the cited tables':result.pageBound?'Integral group · derived from the '+tex('E_{10}')+' bound':'Integral stable group') +
-    '</p>' + answers + '<details class="stem-derivation"><summary>How this group is reconstructed</summary><p>' + evidence + sourceLink + '</p>' +
+    '</p>' + answers + jDetails(result.imageJ) + '<details class="stem-derivation" data-method="group"><summary>How this group is reconstructed</summary><p>' + evidence + sourceLink + '</p>' +
     (kind === 'tower' && result.tower.length ? '<p class="stem-chain">' + result.tower.map(x=>formula(x.monomial)).join(' '+tex('\\xrightarrow{h_0}')+' ')+'</p>'+
       '<p>In cyclic coordinates, the inclusion in each filtration sequence is multiplication by two and the quotient map is reduction modulo two.</p><ul>'+
       result.tower.map(({s},i)=>{

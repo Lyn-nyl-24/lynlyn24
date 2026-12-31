@@ -1,3 +1,4 @@
+import {replaceChartUrl} from './history.js';
 import './family-navigation.js';
 import {theoryCell} from './theory-models.js';
 import {theoryWindows} from './theory-windows.js';
@@ -5,7 +6,6 @@ import {theoryGrid,inspector,novikovReduction} from './theory-view.js';
 import {tex} from './tex.js';
 
 const root=document.querySelector('[data-theory]'), id=root.dataset.theory, config=theoryWindows[id];
-document.querySelector('#atlas-theme').onclick=()=>document.querySelector('.site-header .theme-button')?.click();
 async function start() {
   let sample;
   if(id!=='novikov') {
@@ -35,7 +35,7 @@ async function start() {
     for(const b of root.querySelectorAll('[data-weight]')) b.setAttribute('aria-pressed',String(Number(b.dataset.weight)===state.weight));
     query.set('stem',state.n);query.set('s',state.s);query.set('page',state.page===Infinity?'infty':state.page);
     if(config.weights) query.set('weight',state.weight);
-    history.replaceState(null,'',url);
+    replaceChartUrl(url);
     if(refocus) plot.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
   }
   root.addEventListener('click',event=>{

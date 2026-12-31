@@ -8,7 +8,6 @@
 @import url('./observatory.css');
 @import url('./theory.css');
 
-body:has(#atlas) .site-header,body:has(#atlas) .site-footer {display:none}
 #atlas,#atlas-math {--ax-rule:color-mix(in srgb,var(--ink) 23%,var(--paper));--ax-faint:color-mix(in srgb,var(--ink) 11%,var(--paper));--ax-wash:color-mix(in srgb,var(--accent) 4%,var(--paper));min-width:0;color:var(--ink)}
 #atlas {max-width:100rem;margin:0 auto;padding:0 clamp(.7rem,2.3vw,2.3rem);font:1rem/1.45 var(--sans);scroll-margin:0}
 #atlas button,#atlas select,#atlas input {font:inherit;color:var(--ink);background:var(--paper)}
@@ -23,7 +22,6 @@ body:has(#atlas) .site-header,body:has(#atlas) .site-footer {display:none}
 .ax-reading {font-size:.88rem;color:var(--muted);padding:.5rem;text-underline-offset:.22rem}
 #atlas .ax-icon {display:inline-grid;place-items:center;flex:none;width:2.15rem;height:2.15rem;padding:0;border:1px solid transparent;border-radius:.3rem;background:transparent;color:var(--muted);text-decoration:none}
 #atlas .ax-icon:hover {color:var(--accent);background:var(--ax-wash);border-color:var(--ax-rule)}
-.ax-home {margin-left:-.3rem}
 .ax-pages {display:flex;gap:1.2rem;align-items:center;border-top:1px solid var(--ax-rule);border-bottom:1px solid var(--ax-rule);padding:.35rem .2rem}
 .ax-pages-label {font-size:.88rem;color:var(--muted)}
 .ax-controls {position:relative}
@@ -109,11 +107,10 @@ body:has(#atlas) .site-header,body:has(#atlas) .site-footer {display:none}
 .exact-line math[display=block] {text-align:left;margin:.28rem 0}
 .exact-note {font-size:.85rem;margin:.2rem 0}
 #atlas-status {color:var(--accent)}
-#atlas-math {max-width:83rem;margin:3.1rem auto 5rem;padding:0 clamp(1rem,4vw,4rem);display:grid;grid-template-columns:minmax(11rem,.7fr) minmax(0,2fr);column-gap:clamp(1.5rem,5vw,5rem);align-items:start;scroll-margin-top:1rem}
-#atlas-math h2 {font:normal clamp(2rem,3.3vw,3.4rem)/1.05 var(--serif);letter-spacing:-.04em;margin:.25rem 0 1rem;grid-column:1;grid-row:1 / span 4;max-width:13ch}
-#atlas-math section {grid-column:2;padding:1.1rem 0;border-top:1px solid var(--ax-rule);min-width:0}
-#atlas-math h3 {font:normal clamp(1.4rem,2vw,1.95rem)/1.17 var(--serif);margin:0 0 .65rem;letter-spacing:-.024em}
-#atlas-math p {font:1rem/1.7 var(--sans);margin:.48rem 0}
+#atlas-math {width:var(--reading-width);margin:3.1rem auto 5rem;scroll-margin-top:1rem}
+#atlas-math section {scroll-margin-top:1.5rem;margin-top:2em}
+#atlas-math h3 {font:700 1.1em/1.35 var(--serif);margin:0 0 .65rem}
+#atlas-math p {margin:.75em 0}
 #atlas-math a {text-underline-offset:.19em}
 #atlas-math math[display=block] {margin:.85rem 0}
 @media(min-width:781px) and (max-width:1050px){.ax-grid{grid-template-columns:minmax(0,1fr) 17.7rem}.ax-pages{gap:.55rem}.ax-tabs{gap:0}}
@@ -131,8 +128,7 @@ body:has(#atlas) .site-header,body:has(#atlas) .site-footer {display:none}
   .ax-index section>header{padding:.5rem}
   #atlas-exact{max-height:24rem}
   #atlas-cell{grid-template-columns:minmax(6rem,.6fr) minmax(0,1.4fr);gap:.4rem}
-  #atlas-math{display:block;margin:2.6rem auto 3rem;padding:0 1.1rem}
-  #atlas-math h2{max-width:none}
+  #atlas-math{margin:2.6rem auto 3rem}
 }
 @media(max-width:520px){
   .ax-bar{display:grid;grid-template-columns:auto 1fr auto}
@@ -160,4 +156,4 @@ body:has(#atlas) .site-header,body:has(#atlas) .site-footer {display:none}
   #atlas-cell {flex-basis:100%;min-height:2.5rem}
   #atlas #atlas-inspect {margin-left:auto}
 }
-@media print{.ax-grid{height:38rem}.ax-actions,.ax-plot-tools,.ax-pager,.ax-home{display:none}#atlas-math{display:block}}
+@media print{.ax-grid{height:38rem}.ax-actions,.ax-plot-tools,.ax-pager,.ax-spectrum-line{display:none}#atlas-math{display:block}}

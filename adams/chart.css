@@ -50,24 +50,24 @@
 .stem-presets button[aria-pressed=true] {border-color:var(--accent); color:var(--accent); background:var(--tint)}
 .stem-input .ad-caption {font-size:.87rem; line-height:1.55}
 .stem-input #stem-export {padding:0; min-height:0; border:0; background:transparent; color:var(--accent); text-decoration:underline; text-underline-offset:.2em}
-.stem-result {background:#24282a; color:#f9f5e8; padding:clamp(1.2rem,2.6vw,2.2rem); min-width:0; align-content:center}
+.stem-result {background:var(--paper); color:var(--ink); padding:clamp(1.2rem,2.6vw,2.2rem); min-width:0; align-content:center}
 .adams .stem-result-label {margin:0}
-.stem-result a,.stem-result summary {color:#f6d5a4; text-underline-offset:.23em}
+.stem-result a,.stem-result summary {color:var(--accent); text-underline-offset:.23em}
 .stem-result h2 {color:inherit}
 .adams .stem-result .stem-output-heading {color:inherit}
-.stem-result-label,.stem-factors span {font: .84rem/1.4 var(--mono); color:#d2cfbf; margin:0}
-.stem-formula {font:normal clamp(2.1rem,4.2vw,4rem)/1.24 var(--serif); margin:.28rem 0 .85rem; overflow-wrap:anywhere; letter-spacing:-.035em}
+.stem-result-label,.stem-factors span {font: 500 .88rem/1.4 var(--sans); color:var(--muted); margin:0}
+.stem-formula {font:normal clamp(1.6rem,3.4vw,2.9rem)/1.35 var(--serif); margin:.28rem 0 .85rem; overflow-wrap:anywhere; letter-spacing:-.035em}
 .stem-formula math {font-size:.9em}
 .stem-formula sup,.stem-factors sup {font-size:.6em}
 .stem-answer+.stem-answer {margin-top:1.25rem}
-.stem-factors {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,6.7rem),1fr)); gap:.6rem 1.1rem; border-top:1px solid #62645e; padding-top:.65rem}
+.stem-factors {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,6.7rem),1fr)); gap:.6rem 1.1rem; border-top:1px solid var(--border); padding-top:.65rem}
 .stem-factors div {display:grid; gap:.13rem}
 .stem-factors b {font:normal 1.3rem var(--serif)}
-.stem-result .stem-derivation {margin-top:.65rem; padding:.45rem 0; border-color:#62645e}
+.stem-result .stem-derivation {margin-top:.65rem; padding:.45rem 0; border-color:var(--border)}
 .stem-derivation summary,.stem-chart-link {font-size:.9rem}
 .stem-chart-link {display:inline-block}
 .stem-chain code {color:inherit; background:transparent; white-space:normal}
-.stem-chain span {color:#e3be8a}
+.stem-chain span {color:var(--accent)}
 .ad-sections {display:flex; flex-wrap:wrap; gap:.3rem 1.6rem; padding:.7rem 0; border-bottom:1px solid var(--border); margin-top:.35rem}
 .ad-sections a {text-decoration:none; font-size:.93rem; font-weight:600; color:var(--muted)}
 .ad-sections a:hover {color:var(--accent); text-decoration:underline}
@@ -97,7 +97,7 @@
 .adams button {cursor:pointer; font-size:.91rem}
 .adams button:hover:not(:disabled),.adams button:focus-visible {border-color:var(--accent); color:var(--accent)}
 .adams .ad-run {color:var(--paper); background:var(--ink); border-color:var(--ink)}
-.adams .ad-run:hover:not(:disabled) {color:var(--paper); background:var(--accent)}
+.adams .ad-run:is(:hover,:focus-visible):not(:disabled) {color:var(--paper); background:var(--accent)}
 .adams button:disabled {opacity:.5; cursor:default}
 .adams .ad-check {display:flex; align-items:center; gap:.4rem; min-height:2.5rem; color:var(--ink)}
 .ad-check input {accent-color:var(--accent); width:1rem; height:1rem}
@@ -153,7 +153,65 @@
 .ad-table th,.ad-table td {border:1px solid var(--border); padding:.25rem .5rem; text-align:center}
 .ad-table th {background:var(--surface)}
 .ad-table .ad-nonzero {color:var(--accent); background:var(--tint); font-weight:bold}
-.ad-prose,.ad-section>details,#ad-cobar-result {max-width:54rem}
+.ad-prose,.ad-section>details,#ad-cobar-result {max-width:44rem;margin-inline:auto}
+.ad-prose, .ad-section>p:not(.trace-examples,.ad-caption), .ad-section>details>p,
+#chromatic-result [role=status], #chromatic-beta {
+  font:var(--reading-size)/1.7 var(--serif);
+  max-inline-size:44rem;
+}
+.adams .ad-prose h3 {font:700 1.1em/1.35 var(--serif)}
+.adams .ad-prose summary {font:600 1rem/1.55 var(--sans);padding:.6rem 0;color:var(--accent)}
+.adams .ad-prose details {border-block-start:1px solid var(--soft-line)}
+#examples .ad-bar {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr));gap:.7rem}
+#examples .ad-bar :is(input,button,select) {width:100%;min-width:0}
+#examples .ad-bar label {font-size:.85rem}
+#examples .trace-examples [aria-pressed=true] {text-decoration:underline;text-underline-offset:.22em}
+#examples [data-answers] summary {color:var(--ink);font:1em/1.55 var(--serif)}
+.adams .ad-prose summary:hover,#examples [data-answers] summary:hover,
+#examples [data-answers] details[open] summary {color:var(--accent)}
+.adams .ad-prose details[open] {padding-bottom:1rem}
+.adams .ad-prose details summary {scroll-margin-top:1rem}
+.adams .ad-prose details p {margin:.8em 0}
+.adams .ad-prose h2 {text-wrap:balance}
+@media(max-width:520px) {
+  #examples .ad-bar {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #examples .ad-bar :is(input,button,select) {min-height:2.75rem}
+}
+.adams .ad-section :where(button,input,select) {scroll-margin-block:4rem}
+.adams .ad-sections {margin-block:0 1.25rem;border-block:1px solid var(--soft-line)}
+.adams .ad-sections a {padding-block:.3rem}
+.adams .ad-sections a[aria-current] {color:var(--accent);text-decoration:underline;text-underline-offset:.28rem}
+#chromatic {max-width:44rem;margin-inline:auto}
+#chromatic .ad-bar label {min-width:0}
+#chromatic-degree {width:8rem}
+#chromatic-result .ad-table {max-height:none;overflow:visible}
+#chromatic-result table {width:100%;font:1em/1.5 var(--serif);font-variant-numeric:tabular-nums}
+#chromatic-result caption {font:.85rem/1.5 var(--sans);color:var(--muted)}
+#chromatic-result :is(th,td) {border:0;border-block-end:1px solid var(--soft-line);padding:.15rem .25rem}
+#chromatic-result th {background:transparent}
+#chromatic-result th button {min-width:2.75rem;min-height:2.5rem;font-variant-numeric:tabular-nums}
+#chromatic-result tr:is(:focus-within,:hover) {background:var(--tint)}
+#chromatic-result [aria-current] {font-weight:700;text-decoration-thickness:2px}
+#chromatic .trace-examples [aria-pressed=true] {font-weight:700;text-decoration:underline;text-underline-offset:.23rem}
+.stem-result p:not(.stem-result-label), .lab-side .lab-explain {font:var(--reading-size)/1.65 var(--serif)}
+.adams .stem-presets button {min-height:2rem;min-width:2rem}
+.stem-chart-link {padding-block:.5rem}
+@media(pointer:coarse) {
+  .adams .stem-presets button,.adams #chromatic .trace-examples button,#chromatic-result th button {min-height:2.75rem}
+  .adams .stem-presets button {min-width:2.6rem}
+}
+#chromatic-result thead {font:500 .88rem/1.35 var(--sans)}
+#chromatic .trace-examples button {border:0;border-bottom:1px solid currentColor;border-radius:0;padding:0 .1rem;background:none}
+#chromatic [role=status] a {white-space:normal}
+#chromatic .ad-bar a {font-size:.9rem;align-self:center}
+#chromatic .ad-bar {align-items:end}
+#chromatic :focus-visible {outline-offset:1px}
+@media (max-width:520px) {
+  #chromatic .ad-bar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+  #chromatic .ad-bar :is(input,select,button) {max-width:100%;width:100%;min-height:2.75rem}
+  #chromatic .ad-bar label {font-size:.82rem}
+  #chromatic-result :is(th,td) {padding-inline:.12rem}
+}
 .ad-prose h3 {margin-top:1.5rem}
 .adams pre,.ad-equation,.ad-word {white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word; font:1rem/1.6 var(--mono)}
 .adams pre,.ad-equation {background:var(--surface); border-left:2px solid var(--accent); padding:.65rem .9rem}
@@ -176,10 +234,9 @@
 .study {
   --lab-field:var(--paper); --lab-grid:var(--grid); --lab-axis:var(--muted); --lab-rule:var(--border);
   --lab-node:var(--ink); --lab-primary:var(--accent); --lab-highlight:var(--accent);
-  --lab-rail:#24282a; --lab-rail-ink:#f9f5e8; --lab-rail-muted:#d2cfbf;
+  --lab-rail:var(--surface); --lab-rail-ink:var(--ink); --lab-rail-muted:var(--muted);
   border:1px solid var(--lab-rule); border-radius:1rem; overflow:hidden; background:var(--surface);
 }
-:root[data-theme=dark] .study {--lab-rail:var(--surface); --lab-rail-ink:var(--ink); --lab-rail-muted:var(--muted)}
 .lab-toolbar,.lab-examples {display:flex; align-items:center; justify-content:space-between; gap:.75rem 1rem; padding:.8rem 1.1rem}
 .lab-toolbar {border-bottom:1px solid var(--lab-rule)}
 .lab-toolbar>a {font-size:.9rem; font-weight:600; text-underline-offset:.25em}
@@ -236,12 +293,11 @@
 .adams .lab-side h3 {color:var(--lab-rail-muted); font:600 .88rem var(--sans); margin:0}
 .lab-equation {margin:.55rem 0 .8rem; color:var(--lab-rail-ink); font:normal clamp(1.7rem,3vw,3rem)/1.14 var(--serif); letter-spacing:-.035em}
 .lab-explain {font-size:1rem; line-height:1.57; margin:0}
-.lab-side dl {margin:1rem 0; border-top:1px solid #62645e}
-.lab-side dl div {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:.15rem .65rem; padding:.36rem 0; border-bottom:1px solid #62645e}
+.lab-side dl {margin:1rem 0; border-top:1px solid var(--border)}
+.lab-side dl div {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:.15rem .65rem; padding:.36rem 0; border-bottom:1px solid var(--border)}
 .lab-side dt {color:var(--lab-rail-muted); font-size:.85rem}
 .lab-side dd {font:1.03rem var(--serif); text-align:right; min-width:0; margin:0}
-.lab-side a {color:#f6d5a4; font-size:.9rem; font-weight:600; text-underline-offset:.25em}
-:root[data-theme=dark] .lab-side a {color:var(--accent)}
+.lab-side a {color:var(--accent); font-size:.9rem; font-weight:600; text-underline-offset:.25em}
 /* Give the formula fitter a stable measure in otherwise shrink-wrapped flex items. */
 .ad-title>span {flex:1 1 14rem; min-width:0}
 .ad-plot-title strong {min-width:2em}
@@ -277,7 +333,6 @@
   .ad-inspect {border-left:0; border-top:1px solid var(--border)}
   .ad-plotbox {padding:.8rem .5rem}
   .ad-plot-scroll {margin-right:-.3rem}
-  .ad-prose math[display=block] {font-size:clamp(.67rem,2.7vw,1rem)}
 }
 @media(max-width:460px) {
   .adams {width:calc(100% - 1.5rem); margin-top:1rem}

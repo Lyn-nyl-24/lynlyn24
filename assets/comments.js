@@ -26,7 +26,12 @@
   if (returned.length || returnedState.length) {
     page.searchParams.delete('giscus');
     page.searchParams.delete(stateParam);
-    history.replaceState(history.state, '', page);
+    try { history.replaceState(history.state, '', page); } catch {
+      // If the address cannot be scrubbed in place, discard the callback
+      // before initializing the widget or accepting a session.
+      location.replace(page.href);
+      return;
+    }
   }
 
   // Giscus returns an encrypted, base64-encoded session after the GitHub OAuth flow.

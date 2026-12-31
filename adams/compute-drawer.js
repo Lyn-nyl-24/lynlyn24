@@ -1,11 +1,17 @@
+import {replaceChartUrl} from './history.js';
 export function mountComputeDrawer(root, getIndex, archive) {
   const method = root.querySelector('[data-compute-method]');
   const status = root.querySelector('[data-compute-status]');
-  let computations;
+  let computations,workbench,request=0;
+  function cancel() {
+    request++;
+    workbench?.cancel();
+  }
   function selectMode() {
     for (const panel of root.querySelectorAll('[data-compute-mode]')) {
       panel.hidden = panel.dataset.computeMode !== (method?.value??'resolution');
     }
+    if(method && method.value!=='resolution') cancel();
     if (root.open && method?.value === 'massprog') computations?.then(tools => tools?.loadMassProg());
   }
   function openDrawer() {
@@ -14,6 +20,8 @@ export function mountComputeDrawer(root, getIndex, archive) {
       status.hidden = true;
       computations = import('./compute-tools.js').then(({mountComputations}) => {
         const tools = mountComputations(root, getIndex, archive);
+        workbench = tools.resolution;
+        if(!root.open || (method && method.value!=='resolution')) cancel();
         for (const fieldset of root.querySelectorAll('fieldset')) fieldset.disabled = false;
         return tools;
       }).catch(error => {
@@ -41,23 +49,25 @@ export function mountComputeDrawer(root, getIndex, archive) {
   });
   root.addEventListener('toggle',()=>{
     if(root.open) {openDrawer();return;}
+    cancel();
     const url=new URL(location.href);
     if(url.searchParams.get('compute')==='resolution') {
       for(const key of ['compute','module','basis','degree','rn','rs']) url.searchParams.delete(key);
       if(url.hash==='#atlas-compute') url.hash='atlas';
-      history.replaceState(null,'',url);
+      replaceChartUrl(url);
     }
   });
   if(new URLSearchParams(location.search).get('compute')==='resolution') root.open=true;
   openDrawer();
   async function reveal(render) {
+    const current=++request;
     if(method) method.value='resolution';
     root.open=true;
     openDrawer();selectMode();
     const tools=await computations;
-    if(!tools) return;
+    if(!tools || !root.open || current!==request) return;
     await render(tools.resolution);
-    if(!root.open) return;
+    if(!root.open || current!==request) return;
     const target=root.querySelector('#ad-res-output').hidden?root.querySelector('#ad-resolve'):root.querySelector('[data-res-view="page"]');
     target.focus({preventScroll:true});
     root.scrollIntoView({block:'start'});

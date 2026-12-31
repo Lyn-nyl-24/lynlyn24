@@ -121,6 +121,12 @@
 }
 .property-cluster small, .property-kind, .property-context { color: var(--muted); font-size: .8rem; }
 .property-record { border-block-end: 1px solid var(--property-rule); min-inline-size: 0; }
+@media screen {
+  .property-cluster > .property-record:not([open], :target, :focus-within) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 2.65rem;
+  }
+}
 .property-record > summary {
   display: grid;
   grid-template-columns: 5.25rem minmax(0, 1fr) auto .85rem;
@@ -136,7 +142,7 @@
 .property-record[open] > summary::after { content: '−'; }
 .property-record > summary:hover, .property-record:target > summary { background: var(--tint); }
 .property-record > summary code { color: var(--muted); font: .76rem var(--mono); white-space: nowrap; }
-.property-record-label, .stacks-name { color: var(--accent); font-weight: 700; overflow-wrap: anywhere; }
+.property-record > summary > span:first-of-type, .stacks-name { color: var(--accent); font-weight: 700; overflow-wrap: anywhere; }
 .property-record-body { max-inline-size: 73ch; padding: .15rem .55rem .9rem 6rem; overflow-wrap: anywhere; }
 .property-record-body p { margin-block: .35rem .7rem; }
 .property-record-body math { max-inline-size: 100%; }
@@ -202,7 +208,8 @@
   .property-filters label:first-child { grid-column: 1 / -1; }
   .source-filter:not([hidden]) { grid-template-columns: minmax(0,1fr); }
   .property-record > summary { grid-template-columns: 4.05rem minmax(0,1fr) .8rem; column-gap: .45rem; row-gap: .15rem; }
-  .property-kind { grid-column: 2; grid-row: 2; }
+  .property-cluster > .property-record:not([open], :target, :focus-within) { contain-intrinsic-block-size: auto 4rem; }
+  .property-kind, .property-record > summary > small { grid-column: 2; grid-row: 2; }
   .property-record > summary::after { grid-column: 3; grid-row: 1; }
   .property-record-body { padding-inline-start: .65rem; }
 }

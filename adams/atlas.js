@@ -1,3 +1,4 @@
+import {replaceChartUrl} from './history.js';
 import {createAtlas} from './atlas-data.js';
 import {mountComputeDrawer} from './compute-drawer.js';
 import {mountPlot} from './atlas-plot.js';
@@ -75,7 +76,7 @@ async function start() {
       step:state.view==='cohomology'&&state.step!=='maps'?state.step:null})) {
       if(value==null) url.searchParams.delete(key); else url.searchParams.set(key,value);
     }
-    history.replaceState(null,'',url);
+    replaceChartUrl(url);
   }
   function renderWorkspace() {
     const open=state.view==='cohomology', panel=el('cohomology');
@@ -83,7 +84,7 @@ async function start() {
     root.querySelector('.ax-plot-tools').hidden=open;
     panel.hidden=!open;
     root.querySelectorAll('[data-atlas-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.atlasView===state.view)));
-    if(!open) return;
+    if(!open) {cohomologyPanel?.pause();return;}
     if(cohomologyPanel) {cohomologyPanel.show(state);return;}
     if(cohomologyLoading) return;
     panel.textContent='Loading cohomology…';
@@ -172,13 +173,25 @@ async function start() {
       '<span class="ax-iso">'+tex('\\cong')+'</span>'+integralValue(group));
   }
   function stemDetails() {
-    if(!cofiber) return resultHtml(stableGroup(state.n,table,sphere),{chartLinks:false})+'<p><a href="calculations/?n='+state.n+'#stable-stems">Calculation and data export</a></p>';
+    if(!cofiber) {
+      const group=stableGroup(state.n,table,sphere);
+      const integral=group.kind==='outside'?'':'<a href="calculations/?n='+state.n+'#stable-stems">Integral group and data</a> · ';
+      return resultHtml(group,{chartLinks:false})+'<p>'+integral+
+        '<a href="calculations/?cn='+state.n+'&amp;cp=2#chromatic">Compare local groups in degree '+state.n+'</a></p>';
+    }
     const terms=stemTerms(state.n,state.page);
     return '<p>Page '+tex('E_{'+state.page+'}')+' in filtrations '+tex('0\\le s\\le '+(sphere.maxT-state.n))+'.</p>'+
       (terms.map(({s,d})=>'<p>'+tex('E_{'+state.page+'}^{'+s+','+(s+state.n)+'}\\cong '+(d==null?'?':d===1?'\\mathbb F_2':'\\mathbb F_2^{'+d+'}'))+'</p>').join('')||'<p>All terms in this range vanish.</p>');
   }
   function render({center=false,scrollStem=false}={}) {
     const {n,s,page,record}=state;
+    // A cofiber class need not correspond to a sphere class. Only carry the
+    // degree from the sphere chart. The calculator explains out-of-table stems.
+    if(!cofiber) for(const anchor of root.querySelectorAll('[data-stem-link]')) {
+      const target=new URL(anchor.href);
+      target.search=target.hash==='#chromatic' ? '?cn='+n+'&cp=2' : '?n='+n;
+      anchor.href=target.href;
+    }
     const cell=atlas.index.get(n+','+s);
     const step=transition(sphere,cell,Math.min(page,12));
     el('title').innerHTML=tex('E_{'+page+'}^{s,t}');
@@ -186,7 +199,10 @@ async function start() {
     renderStem(n,page);
     el('stem').value=n;
     selectedStemRow?.setAttribute('aria-pressed','false');
+    const previousTabStop=el('stems').querySelector('[tabindex="0"]');
+    if(previousTabStop) previousTabStop.tabIndex=-1;
     selectedStemRow=el('stems').querySelector('[data-stem="'+n+'"]');
+    (selectedStemRow??el('stems').lastElementChild).tabIndex=0;
     if(selectedStemRow) {
       selectedStemRow.setAttribute('aria-pressed','true');
       if(scrollStem) {
@@ -241,7 +257,7 @@ async function start() {
     if(scroll) {
       const url=new URL(location.href);
       url.hash='atlas';
-      history.replaceState(null,'',url);
+      replaceChartUrl(url);
       root.scrollIntoView({block:'start'});
       if(record) el('exact').focus({preventScroll:true});
     }
@@ -274,7 +290,12 @@ async function start() {
       case 'atlas-inspect':
         state.view='chart';
         state.cellOpen=el('exact').hidden;state.record=null;state.end='source';
-        render();if(state.cellOpen) el('exact').focus({preventScroll:true});break;
+        render();
+        if(state.cellOpen) {
+          el('exact').focus({preventScroll:true});
+          if(matchMedia('(max-width:780px)').matches) el('exact').scrollIntoView({block:'start'});
+        }
+        break;
       case 'atlas-group-open':
         el('group-title').textContent='Stem '+state.n;
         el('group-body').innerHTML=stemDetails();
@@ -285,7 +306,7 @@ async function start() {
       case 'atlas-zoom-out':plot.zoom(1/1.4);break;
       case 'atlas-fit':plot.fit();break;
       case 'atlas-reset':plot.reset();break;
-      case 'atlas-close':state.record=null;state.cellOpen=false;render();el('plot').querySelector('svg')?.focus({preventScroll:true});break;
+      case 'atlas-close':state.record=null;state.cellOpen=false;render();el('inspect').focus();break;
       case 'atlas-prev':case 'atlas-next':
         state.batch+=button.id==='atlas-next'?1:-1;renderList();el('diffs').scrollTop=0;break;
     }
@@ -305,6 +326,20 @@ async function start() {
     const n=el('stem').valueAsNumber;pickCell(n,firstFiltration(n,state.page),false);
   }
   el('go').addEventListener('click',goToStem);
+  const stemRows=Array.from(el('stems').querySelectorAll('[data-stem]'));
+  for (const row of stemRows) row.tabIndex=-1;
+  el('stems').addEventListener('keydown',event=>{
+    if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey) return;
+    const at=stemRows.indexOf(event.target);
+    if(at<0) return;
+    const last=stemRows.length-1;
+    const target=({ArrowUp:Math.max(0,at-1),ArrowDown:Math.min(last,at+1),Home:0,End:last})[event.key];
+    if(!Number.isInteger(target)) return;
+    event.preventDefault();
+    if(target===at) return;
+    stemRows[target].click();
+    stemRows[target].focus({preventScroll:true});
+  });
   el('stem').addEventListener('keydown',event=>{
     if(event.key==='Enter') {event.preventDefault();goToStem();}
   });
@@ -335,7 +370,6 @@ async function start() {
   root.dataset.ready='true';
 }
 
-el('theme').onclick=()=>document.querySelector('.site-header .theme-button')?.click();
 start().catch(error=>{
   el('status').textContent='Chart unavailable · '+error.message;
   el('status').hidden=false;

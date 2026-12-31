@@ -29,11 +29,19 @@ export function resolutionPageModel(run) {
     return {n,s,t:n+s,dimension,status};
   }
   for (const entry of run.products??[]) {
-    const [n,s]=entry.source, [dn,ds]=entry.shift, source=cell(n,s), target=cell(n+dn,s+ds);
-    const matrix=entry.matrix, rows=matrix.length, cols=matrix[0]?.length??0;
+    const [n,s]=entry.source, [dn,ds]=entry.shift;
+    // The worker only reports products with nonzero entries. In particular,
+    // an empty or ragged matrix is not evidence for a zero product.
+    const matrix=entry.matrix;
+    if(![n,s,dn,ds,n+dn,s+ds].every(integer) || !Array.isArray(matrix) ||
+        !matrix.length || !Array.isArray(matrix[0]) || !matrix[0].length) {
+      throw new Error('Invalid resolution product matrix.');
+    }
+    const source=cell(n,s), target=cell(n+dn,s+ds);
+    const rows=matrix.length, cols=matrix[0].length;
     if ((source.dimension!==null && source.dimension!==rows) ||
         (target.dimension!==null && target.dimension!==cols) ||
-        matrix.some(row=>row.length!==cols || row.some(x=>!integer(x)||x<0||x>=run.prime))) {
+        matrix.some(row=>!Array.isArray(row) || row.length!==cols || row.some(x=>!integer(x)||x<0||x>=run.prime))) {
       throw new Error('Invalid resolution product matrix.');
     }
     const item={name:entry.name,left:entry.left,source,target,matrix};

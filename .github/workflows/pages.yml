@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   package:
-    if: github.repository == 'Lyn-nyl-24/lynlyn24' && github.ref == 'refs/heads/main'
+    if: github.repository == 'Lyn-nyl-24/lynlyn24' && github.repository_id == '1454929323' && github.event.repository.visibility == 'public' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
@@ -31,9 +31,11 @@ jobs:
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: ${{ runner.temp }}/pages
+          retention-days: 1
 
   deploy:
     needs: package
+    if: github.repository == 'Lyn-nyl-24/lynlyn24' && github.repository_id == '1454929323' && github.event.repository.visibility == 'public' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     permissions:

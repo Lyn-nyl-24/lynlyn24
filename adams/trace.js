@@ -1,6 +1,7 @@
 import {cellKey,chartValue} from './chart.js';
 import {stableGroup,groupText} from './stems.js';
 import {formula,tex,marked} from './tex.js';
+import {mooreBocksteins} from './operations.js';
 
 const sub = n => String(n).replace(/\d/g,i=>'₀₁₂₃₄₅₆₇₈₉'[i]);
 const field = n => n==null ? '?' : n===0 ? '0' : n===1 ? '𝔽₂' : '𝔽₂^{'+n+'}';
@@ -81,6 +82,14 @@ export function mooreSequence(n,m,table,dataset) {
     group:current,previousGroup:previous};
 }
 
+export function bocksteinHtml(m, atlas=false) {
+  const rows = mooreBocksteins(m).map(({p,r,coefficient}) =>
+    '<div>'+tex('p='+p+',\\quad d^{\\mathrm{Bock}}_{'+r+'}(x)='+(coefficient===1?'':coefficient)+'y')+'</div>');
+  return '<div class="exact-line"><h4>Cohomological Bocksteins on '+tex('M('+m+')')+'</h4>'+rows.join('')+
+    '<p class="exact-note">For each prime divisor, the first nonzero differential sends the bottom class to a multiple of the top class. '+
+    'These pages use the coefficient filtration. <a href="'+(atlas?'':'../')+'#bockstein">Derivation</a></p></div>';
+}
+
 export function mooreHtml(data) {
   const {n,m,kernel,cokernel,middle} = data;
   const groups = values => values.map(v=>formula(groupText(v))).join(' or ');
@@ -94,5 +103,6 @@ export function mooreHtml(data) {
     (middle?'<p>'+(data.hopfExtension?marked('The identity $2\\operatorname{id}=i\\eta u$ determines the extension. ')+(n===2?marked('A lift of $\\eta$ has nonzero double.'):'Every lift has zero double.') :
       'One end vanishes, so the remaining map is an isomorphism.')+' This gives '+middle.map(v=>formula('π_{'+n+'}M('+m+') ≅ '+groupText(v))).join(' or ')+'. <a href="#adams-exact-couple">Details of the maps</a></p>':
       '<p>Both ends can contribute. Exactness specifies an extension. Determining its isomorphism type requires further data.</p>')+
-    marked('<p class="ad-caption">On a summand $\\mathbb Z/a$, the kernel and cokernel of multiplication by $m$ are cyclic of order $\\gcd(a,m)$. On $\\mathbb Z$ the kernel is zero and the cokernel is $\\mathbb Z/m$. Each displayed endpoint uses the integral stem on its own side.</p>');
+    marked('<p class="ad-caption">On a summand $\\mathbb Z/a$, the kernel and cokernel of multiplication by $m$ are cyclic of order $\\gcd(a,m)$. On $\\mathbb Z$ the kernel is zero and the cokernel is $\\mathbb Z/m$. Each displayed endpoint uses the integral stem on its own side.</p>')+
+    bocksteinHtml(m);
 }

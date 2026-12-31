@@ -1,0 +1,80 @@
+/* The masthead uses the same column grid as the notebook index. */
+.notebook { max-inline-size: 72rem; margin: 0 auto; width: var(--page-width); }
+.notebook :is(ul,ol) { list-style: none; margin: 0; padding: 0; }
+.notebook a { text-decoration: none; }
+.notebook a:hover, .home-latest a:hover h3 { color: var(--accent); text-decoration: underline; }
+.masthead, .index-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(16rem, 1fr);
+  column-gap: clamp(2.5rem, 7vw, 6rem);
+}
+.masthead { align-items: center; padding-block: clamp(1.7rem, 3vw, 2.75rem) 2.5rem; }
+.masthead h1 {
+  font: 500 clamp(5.5rem, 10.3vw, 9rem)/.98 var(--serif);
+  letter-spacing: -.07em;
+  margin-inline-start: -.045em;
+}
+.masthead p { margin: .7rem 0 1.65rem; color: var(--muted); font-size: clamp(1rem, 1.5vw, 1.18rem); line-height: 1.6; }
+.masthead nav { display: flex; gap: .5rem 1.65rem; align-items: center; flex-wrap: wrap; }
+.masthead a, .index-label a { display: inline-flex; align-items: center; min-height: 2.25rem; gap: .52rem; font-size: .88rem; font-weight: 650; }
+.masthead a:first-child { border-bottom: 1px solid currentColor; }
+.masthead a:first-child:hover { text-decoration: none; border-bottom-width: 2px; }
+.masthead .feed-link { color: var(--muted); }
+.notebook a span[aria-hidden] { font: 400 1.25rem/1 var(--sans); }
+.knot { margin: 0; justify-self: center; inline-size: min(100%, 23rem); }
+.knot img { display: block; width: 100%; height: auto; }
+:root[data-theme="dark"] .knot img { filter: invert(1); }
+.knot figcaption { display: flex; align-items: center; justify-content: center; gap: .8rem; color: var(--muted); }
+.knot figcaption span { font: italic 1.03rem/1.3 var(--serif); min-inline-size: 10.25rem; text-align: center; }
+.knot button { border: 0; background: none; color: var(--accent); min-width: 2.5rem; min-height: 2.5rem; font-size: 1.18rem; cursor: pointer; }
+.knot button:hover { background: var(--tint); border-radius: 50%; }
+.index-label {
+  border-block-start: 1.5px solid var(--ink);
+  border-block-end: 1px solid var(--soft-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 4.1rem;
+}
+.index-label h2 { margin: 0; font-size: 1.42rem; letter-spacing: -.04em; font-weight: 730; }
+.index-label a { font-size: .84rem; }
+.home-latest li, .home-books li { border-block-end: 1px solid var(--soft-line); }
+.home-latest li > a { color: inherit; display: block; padding: 1.25rem 0 1.42rem; }
+.home-latest li > a:hover { color: inherit; text-decoration: none; }
+.entry-byline { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem; justify-content: space-between; font-size: .78rem; }
+.entry-byline span { color: var(--accent); font-weight: 650; letter-spacing: .035em; }
+.entry-byline time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.home-latest h3 {
+  margin: .44rem 0 .28rem;
+  font: 700 clamp(1.45rem, 2vw, 1.9rem)/1.22 var(--serif);
+  letter-spacing: -.035em;
+  text-wrap: pretty;
+}
+.home-latest p { font-size: .94rem; color: var(--muted); line-height: 1.62; max-width: 64ch; margin: 0; }
+.notebook :is(h3, p, li) { overflow-wrap: anywhere; }
+.home-topics ul a { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-block: .47rem; color: var(--ink); font-size: .92rem; }
+.home-topics > ul > li { border-block-end: 1px solid var(--soft-line); padding-block: .3rem; }
+.home-topics > ul > li > a { font-weight: 700; }
+.home-topics ul ul { margin-inline-start: 1.1rem; }
+.subject-count { color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; font-weight: 450; }
+.home-books { margin-top: 2.5rem; }
+.home-books li { padding-block: .88rem; }
+.home-books a { display: inline-block; min-height: 1.6rem; font-weight: 600; font-size: .92rem; }
+.home-books small { display: block; color: var(--muted); margin-top: .15rem; }
+@media (max-width: 46rem) {
+  .masthead, .index-columns { grid-template-columns: minmax(0, 1fr); }
+  .index-columns { row-gap: 2.25rem; }
+  .masthead { text-align: center; padding: 2rem 0 1.2rem; gap: .75rem; }
+  .masthead h1 { font-size: clamp(3.7rem, 18vw, 6.6rem); }
+  .masthead p { margin: .55rem auto .75rem; max-width: 32ch; text-wrap: balance; }
+  .masthead nav { justify-content: center; }
+  .knot { width: 100%; }
+  .knot img { width: min(65%, 13.25rem); margin: 0 auto; }
+  .knot figcaption { gap: .3rem; }
+  .index-label { min-height: 3.5rem; }
+}
+@media print {
+  .knot button, .masthead nav { display: none; }
+  :root[data-theme="dark"] .knot img { filter: none; }
+}

@@ -105,7 +105,7 @@ def fingerprint(signature, meta):
 
 
 def select(entries, signatures, archive, state, limit, today, dirty=frozenset()):
-    # Reserve part of every batch for oldest entries, including content-only
+    # Reserve part of multi-entry batches for oldest entries, including content-only
     # changes whose dependency lives outside the edited section.
     priority, rotation = [], []
     for tag, meta in entries.items():
@@ -120,7 +120,8 @@ def select(entries, signatures, archive, state, limit, today, dirty=frozenset())
             priority.append((rank, checked, tag, current))
             rotation.append((checked, tag, current))
     selected = {}
-    for _, _, tag, stamp in sorted(priority)[:limit - max(1, limit // 4)]:
+    rotation_slots = max(1, limit // 4) if limit > 1 else 0
+    for _, _, tag, stamp in sorted(priority)[:limit - rotation_slots]:
         selected[tag] = stamp
     for _, tag, stamp in sorted(rotation):
         if len(selected) >= limit:
@@ -169,7 +170,7 @@ def collect(repo, data, stage, limit, archive_file=ARCHIVE):
                "historical": "".join(sorted(state.keys() - entries.keys()))}
     scan = {"signatures": observed, "pending": sorted(dirty - selected.keys())}
     for filename, value in (("state.json", state), ("catalog.json", catalog), ("observed.json", scan)):
-        (stage/filename).write_text(json.dumps(value, separators=(",",":"), sort_keys=True) + "\n", encoding="utf8")
+        (stage/filename).write_text(json.dumps(value, separators=(",",":"), sort_keys=True) + "\n", encoding="utf8", newline="\n")
     print(f"{len(entries)} official entries, {len(selected)} full responses, {len(state)} checked entries", flush=True)
 
 

@@ -1,6 +1,6 @@
 import {cellKey} from './chart.js';
 import {groupText} from './stems.js';
-import {mooreSequence, transition} from './trace.js';
+import {bocksteinHtml, mooreSequence, transition} from './trace.js';
 import {notation, tex} from './tex.js';
 
 const line = (label, ...equations) => '<div class="exact-line"><h4>' + label + '</h4>' +
@@ -61,11 +61,12 @@ function alternatives(name,groups) {
 
 function mooreSequences(n,m,table,sphere) {
   if(!Number.isSafeInteger(m) || m<2) return note('Enter an integer multiplier of at least 2.');
+  if(m>1000) return note('Use a multiplier of at most 1000.');
   const S='\\mathbb S',M='M('+m+')', H='\\pi_{'+n+'}'+M;
   const group=k=>'\\pi_{'+k+'}^{S}', a=group(n), b=group(n-1), multiply=arrow('\\times '+m);
   const formal=line('Moore cofiber',S+multiply+S+arrow('i')+M+arrow('u')+'\\Sigma'+S)+
     line('Long exact sequence',a+multiply+a+arrow('i_*')+H+arrow('u_*')+b+multiply+b)+
-    line('Extension',short(a+'/'+m+a,H,b+'['+m+']'));
+    line('Extension',short(a+'/'+m+a,H,b+'['+m+']')) + bocksteinHtml(m,true);
   if(n<0) return formal+line('Connective range',H+'=0');
   if(n>90) return formal+note('The integral sphere table covers stems 0–90.');
   if(!table) return formal+note('Integral sphere data unavailable.');

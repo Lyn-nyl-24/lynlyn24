@@ -9,6 +9,8 @@ const relations = new Map(data.relations.map(row => [row.id,row]));
 const lex = input => input.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
 const index = rows => rows.map(row => [row,lex([row.name,row.id,...(row.aliases ?? []),...row.sourceTags].join(' '))]);
 const indexedEntries = index(data.entries), indexedRelations = index(data.relations);
+// A standalone result has no concept through which it can be selected.
+const standalone = indexedRelations.filter(([row]) => !row.endpoints.length);
 let visible = [], shown = 0, active = data.initial ??
   data.entries.find(row => data.incidence[row.id]?.length)?.id ?? data.entries[0]?.id;
 
@@ -17,7 +19,7 @@ function options(preferred) {
   const matches = rows => rows.filter(([row,text]) => (!domain.value || row.subject === domain.value) &&
     terms.every(term => text.includes(term))).map(([row]) => row);
   const concepts = matches(indexedEntries);
-  const results = terms.length ? matches(indexedRelations).filter(row => !kind.value || row.style === kind.value) : [];
+  const results = matches(terms.length ? indexedRelations : standalone).filter(row => !kind.value || row.style === kind.value);
   const groups = [];
   for (const [label,items] of [['Concepts',concepts],['Relations and witnesses',results]]) {
     if (!items.length) continue;
@@ -92,10 +94,9 @@ function select(id,move) {
   const relation = relations.get(id);
   const entry = entries.get(id);
   if (!relation && !entry) return false;
-  if (entry) active = id;
-  if (relation) active = relation.endpoints.includes(active) ? active : relation.endpoints[0] ?? active;
   find.value = domain.value = kind.value = '';
-  options(active);
+  const endpoint = relation?.endpoints.includes(active) ? active : relation?.endpoints[0];
+  options(endpoint ?? id);
   show(relation?.id);
   if (move) {
     read('algebra-graph').scrollIntoView({block:'start'});
@@ -104,7 +105,8 @@ function select(id,move) {
   return true;
 }
 function setHash(id) {
-  history.replaceState(null,'','#' + id);
+  try { history.replaceState(history.state,'','#' + id); }
+  catch { /* A restricted history API must not block the selected record. */ }
 }
 controls.hidden = false;
 for (const input of [find,domain,kind]) input.addEventListener(input === find ? 'input' : 'change',() => {

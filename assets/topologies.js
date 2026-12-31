@@ -4,7 +4,6 @@
   if (!atlas) return;
   atlas.dataset.enhanced = '';
   const compact = matchMedia('(max-width: 42rem)');
-  const sections = new Map();
   const entries = new Map();
   let pinned = null;
   let hovered = null;
@@ -21,7 +20,6 @@
     const reset = section.querySelector('.topo-reset');
     const status = section.querySelector('.topo-state');
     const state = { section, buttons, panel, select, reset, status };
-    sections.set(section, state);
     for (const entry of section.querySelectorAll('.topo-entry')) entries.set(entry.id, { entry, state });
     section.querySelector('.topo-controls').hidden = false;
     const updateViews = () => {
@@ -73,8 +71,9 @@
     return new Set([...links].map(link => link.hash.slice(1)));
   }
 
-  function relationships(entry) {
-    return Object.fromEntries(['prior','later','equal'].map(kind => [kind,idsFrom(entry,kind)]));
+  function navigate(target) {
+    try { history.pushState(null, '', target); } catch { /* Keep the local selection usable. */ }
+    window.dispatchEvent(new Event('topology-graph-select'));
   }
 
   function render() {
@@ -85,8 +84,12 @@
       previous.state.panel.hidden = true;
       previous.state.panel.replaceChildren();
     }
-    const links = current ? relationships(current.entry) : {};
-    for (const state of sections.values()) {
+    // The relationship lists are static. Only the previous and current
+    // diagram can carry interaction state, even when they share a node name.
+    const links = current ? (current.links ??= Object.fromEntries(
+      ['prior','later','equal'].map(kind => [kind,idsFrom(current.entry,kind)]))) : {};
+    for (const state of new Set([previous?.state, current?.state])) {
+      if (!state) continue;
       for (const button of state.buttons) {
         const key = button.getAttribute('href').slice(1);
         button.classList.toggle('topo-current', key === id);
@@ -116,7 +119,7 @@
   }
 
   function clear({ keepPreview = false } = {}) {
-    if (pinned && location.hash.slice(1) === pinned) history.pushState(null, '', location.pathname + location.search);
+    if (pinned && location.hash.slice(1) === pinned) navigate(location.pathname + location.search);
     pinned = null;
     if (!keepPreview) hovered = focused = null;
     render();
@@ -126,7 +129,7 @@
     if (!entries.has(id)) return;
     if (toggle && pinned === id) { clear({keepPreview:true}); return; }
     pinned = id;
-    if (location.hash !== '#' + id) history.pushState(null, '', '#' + id);
+    if (location.hash !== '#' + id) navigate('#' + id);
     render();
     if (reveal) {
       const {panel} = entries.get(id).state;
@@ -149,7 +152,7 @@
     pin(id, inDiagram || inIndex, !inDiagram || compact.matches);
   });
   atlas.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || (!pinned && !shown)) return;
+    if (event.defaultPrevented || event.key !== 'Escape' || (!pinned && !shown)) return;
     const source = entries.get(shown);
     const panelHadFocus = source?.state.panel.contains(document.activeElement);
     clear();
@@ -165,6 +168,10 @@
   }
   addEventListener('hashchange', readHash);
   addEventListener('popstate', readHash);
+  addEventListener('unified-map-select', () => {
+    pinned = focused = hovered = null;
+    render();
+  });
   if (location.hash) readHash();
 })();
 
@@ -180,9 +187,13 @@
   const status = form.querySelector('output');
   const groups = [...root.querySelectorAll('.groth-index-group')];
   const nodes = [...root.querySelectorAll('[data-groth-node]')];
+  // Shared summaries may contain records with different incident concepts
+  // and relation types. Traverse the original records, count each panel once.
   const edges = [...root.querySelectorAll('[data-groth-edge]')].map(el => ({
-    el,members:el.dataset.grothMembers.split(' '),kind:el.dataset.grothKind,
+    el, cases: el.dataset.grothCases ? JSON.parse(el.dataset.grothCases)
+      : [{ members:el.dataset.grothMembers.split(' '), kind:el.dataset.grothKind }],
   }));
+  const comparisons = edges.flatMap(edge => edge.cases);
   const normalize = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
   const index = new Map([...nodes,...edges.map(e => e.el)].map(el => [el,normalize(el.dataset.grothSearch)]));
   let filtering = false;
@@ -191,7 +202,8 @@
     const words = normalize(search.value.trim()).split(/\s+/u).filter(Boolean);
     const active = Boolean(words.length || focus.value || kind.value);
     if (active && !filtering) saved = groups.map(group => group.open);
-    const allowed = edges.filter(edge => !kind.value || edge.kind === kind.value);
+    const matchesKind = edge => !kind.value || edge.kind === kind.value;
+    const allowed = comparisons.filter(matchesKind);
     let nearby = null;
     if (focus.value) {
       nearby = new Set([focus.value]);
@@ -210,8 +222,8 @@
       if (!el.hidden) nodeCount++;
     }
     for (const edge of edges) {
-      edge.el.hidden = !hits(edge.el) || (kind.value && edge.kind !== kind.value)
-        || (nearby !== null && !edge.members.every(id => nearby.has(id)));
+      edge.el.hidden = !hits(edge.el) || !edge.cases.some(record => matchesKind(record)
+        && (nearby === null || record.members.every(id => nearby.has(id))));
       if (!edge.el.hidden) edgeCount++;
     }
     for (const [i,group] of groups.entries()) {
@@ -220,7 +232,8 @@
       else if (filtering) group.open = saved[i];
     }
     depth.disabled = !focus.value;
-    status.textContent = active ? nodeCount + ' concepts · ' + edgeCount + ' relations' : '';
+    status.textContent = active ? nodeCount + (nodeCount === 1 ? ' concept' : ' concepts')
+      + ' · ' + edgeCount + (edgeCount === 1 ? ' relation' : ' relations') : '';
     filtering = active;
   }
   function reveal(id) {

@@ -10,7 +10,7 @@ concurrency:
 
 jobs:
   refresh:
-    if: github.repository == 'Lyn-nyl-24/lynlyn24' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    if: github.repository == 'Lyn-nyl-24/lynlyn24' && github.repository_id == '1454929323' && github.event.repository.visibility == 'public' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:

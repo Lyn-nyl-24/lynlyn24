@@ -42,6 +42,14 @@ export function mountCohomologyPanel(container,sphere,atlas,change,cofiberId,sho
   const get=name=>container.querySelector('[data-ch-'+name+']');
   const stem=get('n'), filtration=get('s'), method=get('method'), body=get('result');
   let current, lastKey='', lastStep='', result, inspector, controller, cachedResolution;
+  function pause() {
+    if(!controller) return;
+    controller.abort();
+    controller=null;
+    // The aborted position must be recomputed if the reader returns to it.
+    lastKey='';
+    container.dataset.status='idle';
+  }
   function constrainFiltration() {
     filtration.max=String(sphere.maxT-(stem.validity.valid?stem.valueAsNumber:0));
   }
@@ -109,8 +117,7 @@ export function mountCohomologyPanel(container,sphere,atlas,change,cofiberId,sho
       if(result && selected!=='cobar' && step!==lastStep) renderStep(step);
       return;
     }
-    controller?.abort();
-    controller=null;
+    pause();
     container.scrollTop=0;
     stem.value=n;constrainFiltration();filtration.value=s;method.value=selected;
     lastKey=key;lastStep='';result=null;inspector=null;
@@ -140,8 +147,9 @@ export function mountCohomologyPanel(container,sphere,atlas,change,cofiberId,sho
           } catch(error) {
             if(pending.signal.aborted) return;
             throw error;
+          } finally {
+            if(controller===pending) controller=null;
           }
-          controller=null;
         }
         result=resolutionCohomology(cachedResolution,atlas,n,s);
         get('page').hidden=!showComputedPage;
@@ -159,7 +167,8 @@ export function mountCohomologyPanel(container,sphere,atlas,change,cofiberId,sho
         renderStep(step);
       }
     } catch(error) {
-      result=null;lastKey='';get('steps').hidden=true;
+      result=null;lastKey='';get('steps').hidden=true;get('page').hidden=true;
+      get('context').textContent='';
       body.textContent='Calculation unavailable · '+error.message;
       if(selected==='resolution') body.insertAdjacentHTML('beforeend',' <button type="button" data-ch-action="retry">Retry</button>');
     }
@@ -168,5 +177,5 @@ export function mountCohomologyPanel(container,sphere,atlas,change,cofiberId,sho
     container.dataset.method=selected;
     container.dataset.status=result?.status??(result?'complete':'unavailable');
   }
-  return {show};
+  return {show,pause};
 }

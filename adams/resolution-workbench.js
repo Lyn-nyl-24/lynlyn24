@@ -39,6 +39,24 @@ export function mountResolutionWorkbench(root,getIndex,archive={id:'S_2',maxStem
     status.setAttribute('aria-busy',String(!!controller));
     stop.hidden=!controller;
   }
+  function cancel() {
+    if(!running) return;
+    const previous=running;
+    busy(null);
+    previous.abort();
+    status.textContent='Calculation cancelled.';
+  }
+  function clearResult() {
+    chart?.dispose();
+    chart=run=position=null;
+    output.hidden=true;
+    exports.open=false;
+    table.replaceChildren();
+    if(settings) {
+      delete settings.dataset.complete;
+      settings.open=true;
+    }
+  }
   function updateLink() {
     if(!run) return;
     const url=new URL(location.pathname,location.origin);
@@ -54,11 +72,15 @@ export function mountResolutionWorkbench(root,getIndex,archive={id:'S_2',maxStem
     if(name==='table'&&!table.firstChild) table.innerHTML=dimensionTable(run);
     for(const b of output.querySelectorAll('[data-res-view]')) b.setAttribute('aria-pressed',String(b.dataset.resView===name));
   }
-  function display(result,selection={}) {
-    if(running) {running.abort();busy(null);}
+  function present(result,selection) {
+    const {minStem,maxStem,minFiltration,maxFiltration}=result.coverage;
+    if((selection.n!=null && (selection.n<minStem || selection.n>maxStem)) ||
+       (selection.s!=null && (selection.s<minFiltration || selection.s>maxFiltration))) {
+      throw new RangeError('Selected bidegree is outside the computed resolution.');
+    }
     moduleField.value=result.module;applyBasis();algebra.value=result.algebra;degree.value=result.degree;
-    run=result;position=null;chart?.dispose();table.replaceChildren();
-    output.hidden=false;exports.open=false;view('page');
+    run=result;
+    output.hidden=false;view('page');
     chart=mountResolutionPage(page,result,{...selection,onSelect:cell=>{position=cell;updateLink();}});
     position=chart.getSelection();updateLink();
     if(settings) {
@@ -76,27 +98,44 @@ export function mountResolutionWorkbench(root,getIndex,archive={id:'S_2',maxStem
     }
     status.textContent=message;
   }
+  function failed(error) {
+    clearResult();
+    status.textContent='Resolution error · '+error.message;
+  }
+  function display(result,selection={}) {
+    cancel();
+    clearResult();
+    try {present(result,selection);}
+    catch(error) {failed(error);}
+  }
   async function calculate(selection={}) {
     if(!degree.reportValidity()||running) return;
     const controller=new AbortController();
     const fromSettings=document.activeElement===start||settings?.contains(document.activeElement);
+    clearResult();
     busy(controller);
     status.textContent='Computing '+moduleField.value+'…';
     try {
       const result=await computeResolution({module:moduleField.value,algebra:algebra.value,degree:degree.valueAsNumber,signal:controller.signal,
-        onProgress:({completed,total})=>{status.textContent=completed+' / '+total+' bidegrees processed…';}});
+        onProgress:({completed,total})=>{
+          if(controller===running) status.textContent=completed+' / '+total+' bidegrees processed…';
+        }});
       if(controller!==running) return;
-      busy(null);
-      display(result,selection);
+      // Keep ownership until rendering succeeds. A malformed result must not
+      // be mistaken for a superseded job by the catch block.
+      present(result,selection);
       if(fromSettings&&output.getClientRects().length&&(document.activeElement===document.body||document.activeElement===start)) {
         page.querySelector('.rp-scroll')?.focus({preventScroll:true});
       }
     } catch(error) {
       if(controller!==running) return;
-      status.textContent=controller.signal.aborted?'Calculation cancelled.':'Resolution error · '+error.message;
+      failed(error);
     } finally {if(running===controller) busy(null);}
   }
   function replay(query) {
+    // A new link supersedes the current request, even when its worker has
+    // already posted a result and the promise continuation is still queued.
+    cancel();
     const module=query.get('module')??moduleField.value;
     const preset=modules.find(m=>m.id===module);
     const basis=query.get('basis')??'milnor', limit=Number(query.get('degree')??degree.value);
@@ -104,9 +143,16 @@ export function mountResolutionWorkbench(root,getIndex,archive={id:'S_2',maxStem
         !Number.isInteger(limit)||limit<1||limit>maxDegree) {
       status.textContent='Choose a supported module, basis and stem bound to run this calculation.';return;
     }
-    moduleField.value=module;applyBasis();algebra.value=basis;degree.value=limit;
     const selection={};
-    for(const [key,param] of [['n','rn'],['s','rs']]) if(/^-?\d+$/.test(query.get(param)??'')) selection[key]=Number(query.get(param));
+    for(const [key,param] of [['n','rn'],['s','rs']]) {
+      if(!query.has(param)) continue;
+      const raw=query.get(param);
+      if(!/^-?\d+$/.test(raw)||!Number.isSafeInteger(Number(raw))) {
+        status.textContent='Choose integer stem and filtration coordinates.';return;
+      }
+      selection[key]=Number(raw);
+    }
+    moduleField.value=module;applyBasis();algebra.value=basis;degree.value=limit;
     return calculate(selection);
   }
   output.querySelector('.rw-views').onclick=event=>{const button=event.target.closest('[data-res-view]');if(button) view(button.dataset.resView);};
@@ -124,8 +170,8 @@ export function mountResolutionWorkbench(root,getIndex,archive={id:'S_2',maxStem
   exports.addEventListener('focusout',event=>{if(event.relatedTarget&&!exports.contains(event.relatedTarget)) exports.open=false;});
   document.addEventListener('pointerdown',event=>{if(exports.open&&!exports.contains(event.target)) exports.open=false;});
   moduleField.onchange=applyBasis;applyBasis();busy(null);
-  start.onclick=()=>calculate();stop.onclick=()=>running?.abort();
+  start.onclick=()=>calculate();stop.onclick=cancel;
   const query=new URLSearchParams(location.search);
-  if(query.get('compute')==='resolution') replay(query);
-  return {display,replay};
+  if(query.get('compute')==='resolution'&&(!drawer||drawer.open)) replay(query);
+  return {display,replay,cancel};
 }

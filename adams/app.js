@@ -1,3 +1,6 @@
+import {replaceChartUrl} from './history.js';
+import {mountChromatic, degreeLimit} from './chromatic.js';
+import {mountExercises} from './examples.js';
 import './family-navigation.js';
 import {cellIndex, cellKey, chartSvg, chartValue, differentialPage, filtrationWindow, stemWindow, pageChange} from './chart.js';
 import {mountComputations,save} from './compute-tools.js';
@@ -12,6 +15,16 @@ const sub = value => String(value).replace(/\d/g, n => '₀₁₂₃₄₅₆₇
 const state = {left: 0, bottom: 0, stem: 15, s: 1, page: 2, table: false};
 let dataset, index;
 mountExplorer(el('study'));
+mountExercises(el('examples'));
+
+function markSection() {
+  for (const link of document.querySelectorAll('.ad-sections a')) {
+    if (link.hash === location.hash) link.setAttribute('aria-current','location');
+    else link.removeAttribute('aria-current');
+  }
+}
+markSection();
+window.addEventListener('hashchange', markSection);
 
 function number(id) {
   const field = el(id);
@@ -151,7 +164,7 @@ function selectCell(n, s, center = true) {
   el('ad-s').value = s;
   const url = new URL(location.href);
   for (const [key,value] of [['stem',n],['s',s],['page',state.page]]) url.searchParams.set(key, value);
-  history.replaceState(null, '', url);
+  replaceChartUrl(url);
   draw();
 }
 
@@ -160,7 +173,7 @@ async function initChart() {
   if (!response.ok) throw new Error('HTTP ' + response.status);
   dataset = await response.json();
   index = cellIndex(dataset);
-  initStems().catch(error => {el('stem-result').textContent = 'Could not load the integral table · ' + error.message;});
+  const stemsReady=initStems().catch(error => {el('stem-result').textContent = 'Could not load the integral table · ' + error.message;});
   const fields = [['ad-window',dataset.maxStem,stemWindow,'left'],['ad-height',dataset.maxT,filtrationWindow,'bottom']];
   for (const [id,max,length,key] of fields) {
     el(id).innerHTML = stops(max, length).map(n => '<option value="' + n + '">' + n + '–' + (n + length) + '</option>').join('');
@@ -248,19 +261,25 @@ async function initChart() {
   state.page = param('page',2,2,dataset.lastPage);
   el('ad-page').value = state.page;
   selectCell(param('stem',15,0,dataset.maxStem), param('s',1,0,dataset.maxT));
+  await stemsReady;
 }
 
 async function initStems() {
   const response = await fetch(new URL('./stable-stems.json',import.meta.url));
   if (!response.ok) throw new Error('HTTP '+response.status);
   const table = await response.json();
+  try { mountChromatic(el('chromatic'),table,dataset); }
+  catch (error) { el('chromatic-result').textContent = 'Could not load the comparison · '+error.message; }
   function renderMoore() {
     if (el('moore-n').reportValidity() && el('moore-m').reportValidity()) {
       el('moore-result').innerHTML = mooreHtml(mooreSequence(number('moore-n'),number('moore-m'),table,dataset));
     }
   }
   el('moore-run').onclick = renderMoore;
-  const degree = new URLSearchParams(location.search).get('moore');
+  const params = new URLSearchParams(location.search);
+  const degree = params.get('moore');
+  const multiplier = params.get('multiplier');
+  if (multiplier && /^\d+$/.test(multiplier) && Number(multiplier)>=2 && Number(multiplier)<=1000) el('moore-m').value=Number(multiplier);
   if (degree && /^\d+$/.test(degree) && Number(degree)<=90) el('moore-n').value=Number(degree);
   renderMoore();
   let current;
@@ -273,15 +292,27 @@ async function initStems() {
       return;
     }
     el('stem-n').value = n;
-    el('stem-result').innerHTML = resultHtml(current);
+    const result = el('stem-result');
+    const expanded = [...result.querySelectorAll('details[open]')].map(item=>item.dataset.method);
+    result.innerHTML = resultHtml(current);
+    for(const item of result.querySelectorAll('details[data-method]')) item.open=expanded.includes(item.dataset.method);
+    if (Math.abs(n)<=degreeLimit) {
+      const link=document.createElement('a');
+      link.className='stem-chart-link';
+      link.href='?cn='+n+'#chromatic';
+      link.dataset.compareDegree=n;
+      link.textContent='Compare local groups in degree '+n;
+      result.append(document.createElement('br'),link);
+    }
     el('stem-export').disabled = false;
     document.querySelectorAll('[data-example-stem]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.exampleStem)===n)));
     document.querySelectorAll('[data-order-stem]').forEach(link=>link.classList.toggle('active',Number(link.dataset.orderStem)===n));
     const url = new URL(location.href);
     url.searchParams.set('n',n);
-    history.replaceState(null,'',url);
+    replaceChartUrl(url);
   }
   const input = el('stem-n');
+  input.addEventListener('input',()=>{el('stem-export').disabled=true;});
   function submit() {if(input.reportValidity()) calculate(input.valueAsNumber);}
   el('stem-run').onclick = submit;
   document.querySelector('.stem-plot').onclick = event => {
@@ -291,6 +322,16 @@ async function initStems() {
   input.onkeydown = event => {if(event.key==='Enter') submit();};
   el('stem-export').onclick = () => save('stable-stem-'+current.n+'.json',current);
   el('stable-stems').onclick = event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const comparison = event.target.closest('[data-compare-degree]');
+    if (comparison) {
+      event.preventDefault();
+      const degree=el('chromatic-degree');
+      degree.value=comparison.dataset.compareDegree;
+      degree.dispatchEvent(new Event('change'));
+      location.hash='chromatic';
+      return;
+    }
     const button = event.target.closest('[data-example-stem],[data-view-stem]');
     if (!button) return;
     if (button.hasAttribute('data-example-stem')) calculate(Number(button.dataset.exampleStem));
@@ -304,7 +345,27 @@ async function initStems() {
   };
   const requested = new URLSearchParams(location.search).get('n');
   calculate(requested && /^-?\d+$/.test(requested) ? Number(requested) : 7);
+  el('chromatic').addEventListener('click', event=>{
+    const link=event.target.closest('a[data-integral]');
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    calculate(Number(link.dataset.integral));
+    location.hash='stable-stems';
+  });
 }
 
-initChart().catch(error => {el('ad-coverage').textContent = 'Could not load chart data · ' + error.message;});
-mountComputations(document, () => index).loadMassProg();
+// The browser resolves fragments before the trace and the two data tables have
+// their final height. Keep an incoming link on its section unless the reader moved.
+const section=document.querySelector('.adams :target');
+const tracking=new AbortController();
+let align=section && performance.getEntriesByType('navigation')[0]?.type==='navigate';
+for(const event of ['wheel','touchstart','pointerdown','keydown','hashchange']) {
+  window.addEventListener(event,()=>{align=false;},{passive:true,once:true,signal:tracking.signal});
+}
+Promise.allSettled([
+  initChart().catch(error => {el('ad-coverage').textContent = 'Could not load chart data · ' + error.message;}),
+  mountComputations(document, () => index).loadMassProg(), document.fonts.ready,
+]).then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  tracking.abort();
+  if(align && section.matches(':target')) section.scrollIntoView({block:'start',behavior:'instant'});
+})));

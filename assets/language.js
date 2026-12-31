@@ -69,7 +69,7 @@ if (control) {
       if (override) {
         const url = new URL(location.href);
         url.searchParams.set('lang', lang);
-        history.replaceState(history.state, '', url);
+        try { history.replaceState(history.state, '', url); } catch { /* Keep the chosen language. */ }
       }
     }
   }

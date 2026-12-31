@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en">
+  <title>Lynlyn24 — Foundations</title>
+  <subtitle>Sets, functions, and logic</subtitle>
+  <id>https://lyn-nyl-24.github.io/lynlyn24/topics/mathematics/foundations/</id>
+  <link href="https://lyn-nyl-24.github.io/lynlyn24/topics/mathematics/foundations/"/>
+  <link rel="self" href="https://lyn-nyl-24.github.io/lynlyn24/topics/mathematics/foundations/feed.xml"/>
+  <author><name>Lynlyn24</name></author>
+  <updated>2026-11-12T08:24:20.000Z</updated>
+  <entry>
+    <title>Mathematical notation</title>
+    <id>https://lyn-nyl-24.github.io/lynlyn24/tag/0007/</id>
+    <link href="https://lyn-nyl-24.github.io/lynlyn24/tag/n0008/"/>
+    <published>2026-11-12T08:24:20.000Z</published>
+    <updated>2026-11-12T08:24:20.000Z</updated>
+    <summary>Double-struck notation for number systems, projective space, and the sphere spectrum.</summary>
+    <category term="Mathematics"/><category term="Foundations"/>
+  </entry>
+  <entry>
+    <title>Equivalence relations and partitions</title>
+    <id>https://lyn-nyl-24.github.io/lynlyn24/tag/0000/</id>
+    <link href="https://lyn-nyl-24.github.io/lynlyn24/tag/n0001/"/>
+    <published>2026-11-12T06:44:40.000Z</published>
+    <updated>2026-11-12T06:44:40.000Z</updated>
+    <summary>Recover a partition from an equivalence relation, and conversely.</summary>
+    <category term="Mathematics"/><category term="Foundations"/>
+  </entry>
+</feed>

@@ -1,3 +1,4 @@
+import {replaceChartUrl} from './history.js';
 import {cellIndex, cellKey, chartValue} from './chart.js';
 import {stableGroup, groupText} from './stems.js';
 import {transition, mooreSequence} from './trace.js';
@@ -229,7 +230,7 @@ export function mountExplorer(root) {
     if(writeUrl) {
       const url=new URL(location.href);
       for(const [key,val] of Object.entries({study:state.mode,example:state.example,frame:state.frame,end:state.end})) url.searchParams.set(key,val);
-      history.replaceState(null,'',url);
+      replaceChartUrl(url);
     }
   }
   function restore(selector) {root.querySelector(selector)?.focus({preventScroll:true});}

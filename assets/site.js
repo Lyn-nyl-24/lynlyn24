@@ -3,7 +3,7 @@
   const header = document.querySelector('.site-header');
   const menu = document.querySelector('.menu-button');
   const theme = document.querySelector('.theme-button');
-  const mobile = matchMedia('(max-width: 850px)');
+  const mobile = matchMedia('(max-width: 64rem)');
   const storageKey = 'notebook:' + new URL('../', document.currentScript.src).pathname + ':theme';
 
   function setMenu(open) {
@@ -30,7 +30,12 @@
       menu.focus();
     }
   });
+  function closeOutside(event) {
+    if (header.hasAttribute('data-menu-open') && !header.contains(event.target)) setMenu(false);
+  }
+  document.addEventListener('focusin', closeOutside);
   document.addEventListener('click', event => {
+    closeOutside(event);
     const reference = document.querySelector('.stacks-reference[open]');
     if (reference && !reference.contains(event.target)) reference.open = false;
   });
@@ -52,17 +57,22 @@
     theme.setAttribute('aria-pressed', String(dark));
     theme.firstElementChild.textContent = dark ? '☀' : '☾';
   }
-  try {
-    const preference = localStorage.getItem(storageKey);
-    if (preference === 'light' || preference === 'dark') root.dataset.theme = preference;
-  } catch {
-    // The theme still works when browser storage is unavailable.
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  let preference;
+  function syncTheme(value) {
+    preference = value === 'light' || value === 'dark' ? value : null;
+    root.dataset.theme = preference ?? (system.matches ? 'dark' : 'light');
+    updateTheme();
   }
-  updateTheme();
+  try { preference = localStorage.getItem(storageKey); } catch { /* System default. */ }
+  syncTheme(preference);
+  system.addEventListener('change', () => { if (!preference) syncTheme(null); });
+  addEventListener('storage', event => {
+    if (event.key === storageKey || event.key === null) syncTheme(event.newValue);
+  });
   theme.hidden = false;
   theme.addEventListener('click', () => {
-    root.dataset.theme = theme.getAttribute('aria-pressed') === 'true' ? 'light' : 'dark';
-    updateTheme();
+    syncTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
     try { localStorage.setItem(storageKey, root.dataset.theme); } catch { /* Keep the in-page setting. */ }
   });
 
@@ -79,46 +89,6 @@
         status.textContent = 'Select the BibTeX text above to copy it.';
       }
     });
-  }
-
-  const titleSort = document.querySelector('[data-title-sort]');
-  if (!titleSort) return;
-  const dateSort = document.querySelector('[data-date-sort]');
-  const list = document.getElementById(titleSort.getAttribute('aria-controls'));
-  const status = document.querySelector('[data-title-status]');
-  const entries = Array.from(list.children, element => ({
-    element, title: element.querySelector('.note-title').textContent, date: element.dataset.published,
-  }));
-  const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
-  let active;
-  let direction;
-  function sort(field) {
-    direction = active === field ? -direction : field === 'title' ? 1 : -1;
-    active = field;
-    entries.sort((a, b) => {
-      const byTitle = collator.compare(a.title, b.title);
-      if (field === 'title') return direction * byTitle;
-      if (a.date && b.date) return direction * a.date.localeCompare(b.date) || byTitle;
-      return Number(Boolean(b.date)) - Number(Boolean(a.date)) || byTitle;
-    });
-    list.append(...entries.map(entry => entry.element));
-    titleSort.firstElementChild.textContent = field === 'date' ? '↑↓' : direction === 1 ? '↑' : '↓';
-    titleSort.setAttribute('aria-label', 'Sort titles ' + (field === 'title' && direction === 1 ? 'Z to A' : 'A to Z'));
-    if (dateSort) {
-      dateSort.firstElementChild.textContent = field === 'title' ? '↑↓' : direction === 1 ? '↑' : '↓';
-      dateSort.setAttribute('aria-label', 'Sort by publication date, ' + (field === 'date' && direction === -1 ? 'oldest first' : 'newest first'));
-    }
-    status.textContent = field === 'title' ? 'Titles sorted ' + (direction === 1 ? 'A to Z.' : 'Z to A.') :
-      'Publication date, ' + (direction === 1 ? 'oldest first.' : 'newest first.');
-  }
-  titleSort.hidden = false;
-  document.querySelector('[data-title-label]').hidden = true;
-  titleSort.addEventListener('click', () => sort('title'));
-  if (dateSort) {
-    dateSort.hidden = false;
-    dateSort.setAttribute('aria-label', 'Sort by publication date, newest first');
-    document.querySelector('[data-date-label]').hidden = true;
-    dateSort.addEventListener('click', () => sort('date'));
   }
 
 })();
@@ -170,8 +140,13 @@
     const style=getComputedStyle(box);
     const left=parseFloat(style.paddingLeft), inner=box.clientWidth-left-parseFloat(style.paddingRight);
     const contentStart=box.getBoundingClientRect().left+box.clientLeft+left;
-    return Math.min(inner,document.documentElement.clientWidth-Math.max(0,contentStart))-1;
+    // A flex/grid item may derive its width entirely from this formula. A
+    // permanent inset would make an exact fit "too wide" on every resize.
+    return Math.min(inner,document.documentElement.clientWidth-Math.max(0,contentStart));
   }
+
+  // clientWidth is rounded to CSS pixels while DOMRect retains fractions.
+  const tooWide = (natural,width) => natural > width + .5;
 
   function reset(math) {
     const saved=fitted.get(math);
@@ -214,7 +189,7 @@
 
   function fitLine(math,width) {
     const natural=math.getBoundingClientRect().width;
-    if (natural>width && width>0) {
+    if (tooWide(natural,width) && width>0) {
       const current=parseFloat(getComputedStyle(math).zoom)||1;
       math.style.zoom=String(current*(width-.5)/natural);
     }
@@ -224,21 +199,23 @@
     if (!math.isConnected || hiddenBranch(math) || !math.getClientRects().length) return;
     const box=container(math);
     if (!box) return;
+    // Re-establish intrinsic sizing before measuring a previously fitted
+    // element. The prior zoom or line breaks may have shrunk its owner.
+    reset(math);
     track(box,math);
     const width=available(box);
     if (width<2) return;
     // Most catalogue entries contain small inline atoms. If both the root
     // and its presentation already fit with room to spare, avoid a style
     // change and synchronous relayout for each of those atoms.
-    if (!fitted.has(math) && math.getAttribute('display')!=='block') {
+    if (math.getAttribute('display')!=='block') {
       const child=math.firstElementChild;
       const presentation=child?.localName==='semantics' ? child.firstElementChild : child;
       if (presentation && math.getBoundingClientRect().width<width-2 &&
           presentation.getBoundingClientRect().width<width-2 && math.scrollWidth<width-2) return;
     }
-    reset(math);
     math.classList.add('math-fit-measure');
-    if (math.getBoundingClientRect().width<=width) { math.classList.remove('math-fit-measure'); return; }
+    if (!tooWide(math.getBoundingClientRect().width,width)) { math.classList.remove('math-fit-measure'); return; }
     const split=partition(math,width);
     const saved={zoom:math.style.getPropertyValue('zoom'),priority:math.style.getPropertyPriority('zoom')};
     fitted.set(math,saved);
@@ -279,7 +256,7 @@
 
   function track(box,math) {
     if (!owners.has(box)) {
-      owners.set(box,{width:available(box)+1,maths:new Set()});
+      owners.set(box,{width:available(box),maths:new Set()});
       observer?.observe(box);
     }
     owners.get(box).maths.add(math);
