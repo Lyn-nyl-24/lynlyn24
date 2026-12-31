@@ -4,6 +4,10 @@
 @import url('./resolution-page.css');
 @import url('./select-controls.css');
 
+/* Native fragment scrolling must not keep animating towards an obsolete
+   offset while the chart, page trace and integral table are mounting. */
+html {scroll-behavior:auto}
+
 .adams {
   --surface: color-mix(in srgb,var(--paper) 87%,white);
   --border: color-mix(in srgb,var(--ink) 23%,var(--paper));

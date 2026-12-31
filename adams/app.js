@@ -356,16 +356,18 @@ async function initStems() {
 
 // The browser resolves fragments before the trace and the two data tables have
 // their final height. Keep an incoming link on its section unless the reader moved.
-const section=document.querySelector('.adams :target');
+const landingHash=location.hash;
+const section=el(landingHash.slice(1));
 const tracking=new AbortController();
-let align=section && performance.getEntriesByType('navigation')[0]?.type==='navigate';
+let align=section?.closest('.adams') && performance.getEntriesByType('navigation')[0]?.type==='navigate';
 for(const event of ['wheel','touchstart','pointerdown','keydown','hashchange']) {
   window.addEventListener(event,()=>{align=false;},{passive:true,once:true,signal:tracking.signal});
 }
 Promise.allSettled([
   initChart().catch(error => {el('ad-coverage').textContent = 'Could not load chart data · ' + error.message;}),
-  mountComputations(document, () => index).loadMassProg(), document.fonts.ready,
-]).then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  mountComputations(document, () => index).loadMassProg(),
+  document.readyState==='complete' ? null : new Promise(resolve=>window.addEventListener('load',resolve,{once:true})),
+]).then(()=>document.fonts.ready).then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
   tracking.abort();
-  if(align && section.matches(':target')) section.scrollIntoView({block:'start',behavior:'instant'});
+  if(align && location.hash===landingHash) section.scrollIntoView({block:'start',behavior:'instant'});
 })));
