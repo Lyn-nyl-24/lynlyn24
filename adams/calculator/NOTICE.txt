@@ -7,6 +7,12 @@ engine, original licenses and dependency notices. Changes include integrating
 the notebook reader, local workers, input and history validation, MathML,
 navigation, accessibility and corrections to the bidegree message format.
 The menu data and D3 bundle come from the same revision.
+The same MIT license covers the additional data from that revision.
+extended.json collects the 15 additional ext/steenrod_modules specs.
+s_2.txt preserves web_ext/sseq_gui/tests/benchmarks/s_2.save. Replay
+scenarios follow test_s_2.py, test_3.py and test_panels.py in that suite.
+yoneda.json collects the 20 original web_ext/sseq_gui/yoneda-viewer records.
+The study prompts, chooser, degree shifts and local viewer are adaptations.
 D3 module licenses follow.
 
 d3-color 2.0.0 https://raw.githubusercontent.com/d3/d3-color/v2.0.0/LICENSE

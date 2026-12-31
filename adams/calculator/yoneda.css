@@ -1,0 +1,45 @@
+#sseq #home [data-yoneda-menu] {margin-block:1.7rem}
+#ss-yoneda {width:min(100%,88rem);margin-inline:auto;padding:.9rem clamp(.6rem,2vw,1.4rem);font-variant-numeric:tabular-nums}
+#ss-yoneda :is(.y-title,.y-controls,.y-zoom,.y-buttons) {display:flex;flex-wrap:wrap;align-items:center;gap:.38rem}
+#ss-yoneda .y-title {justify-content:space-between}
+#ss-yoneda h2 {font:400 1.45rem/1.25 var(--serif);margin:0}
+#ss-yoneda p {margin:.5rem 0}
+#ss-yoneda .y-controls {gap:.4rem .9rem;margin:.85rem 0}
+#ss-yoneda :is(.y-help,.y-references,[data-y-count],.y-controls,.y-reader,.y-notes) {font-size:.875rem}
+#ss-yoneda :is(.y-help,[data-y-count]) {color:var(--muted)}
+#ss-yoneda :is(button,select) {padding:.3rem .46rem;min-height:2.25rem}
+#ss-yoneda select {margin-left:.2rem}
+#ss-yoneda .y-zoom {margin-left:auto}
+#ss-yoneda .y-zoom button {min-width:2.25rem}
+#ss-yoneda .y-work {display:grid;grid-template-columns:minmax(0,1fr) minmax(17rem,20rem);border-block:1px solid var(--line);--y-height:clamp(22rem,58svh,42rem)}
+#ss-yoneda [data-y-chart] {overflow:auto;height:var(--y-height)}
+#ss-yoneda [data-y-chart] svg {display:block;max-width:none;margin:auto}
+#ss-yoneda .y-reader {max-height:var(--y-height);overflow:auto;border-left:1px solid var(--line);padding:.8rem}
+#ss-yoneda .y-reader select {display:block;width:100%;margin:.3rem 0 .45rem}
+#ss-yoneda .y-buttons button {flex:auto}
+#ss-yoneda h3 {font:400 1.1rem/1.35 var(--serif);margin:1rem 0 0}
+#ss-yoneda h4 {font:600 .9rem/1.4 var(--sans);margin:.8rem 0 0}
+#ss-yoneda [data-y-jump] {color:var(--accent);border:0;padding:.2rem .1rem;min-height:1.65rem;text-decoration:underline;text-underline-offset:.18em}
+#ss-yoneda [data-y-detail] p {margin:.15rem 0 .35rem}
+#ss-yoneda .y-notes {margin-block:.8rem;max-width:52rem}
+#ss-yoneda .y-references a {color:var(--accent)}
+#ss-yoneda .y-grid path {stroke:var(--soft-line);fill:none}
+#ss-yoneda .y-grid text {text-anchor:middle;font:12px var(--sans);fill:var(--muted)}
+#ss-yoneda .y-edges path {fill:none;stroke:var(--muted);stroke-width:1.2;opacity:.72}
+#ss-yoneda .y-edges .y-active {stroke:var(--accent);stroke-width:2.6;opacity:1}
+#ss-yoneda [data-y-point] {cursor:pointer}
+#ss-yoneda .y-hit {fill:transparent;stroke:none}
+#ss-yoneda .y-dots circle:not(.y-hit) {fill:var(--ink);stroke:var(--paper);stroke-width:1.2}
+#ss-yoneda .y-dots :is(.y-adjacent,g:hover) circle:not(.y-hit) {fill:var(--paper);stroke:var(--accent);stroke-width:2}
+#ss-yoneda .y-dots g.y-active circle:not(.y-hit) {fill:var(--accent);stroke:var(--paper);stroke-width:1.5;r:6px}
+@media(max-width:760px) {
+  #ss-yoneda .y-work {grid-template-columns:minmax(0,1fr);--y-height:clamp(17rem,42svh,30rem)}
+  #ss-yoneda .y-reader {max-height:none;overflow:visible;border-left:0;border-top:1px solid var(--soft-line);padding:.55rem 0}
+  #ss-yoneda .y-controls {gap:.5rem}
+  #ss-yoneda .y-controls label {flex:1;display:grid;gap:.2rem}
+  #ss-yoneda .y-controls select {width:100%;margin:0}
+  #ss-yoneda .y-zoom {width:100%}
+  #ss-yoneda .y-zoom button {flex:auto}
+  #ss-yoneda :is(button,select) {min-height:2.5rem}
+  #ss-yoneda [data-y-jump] {min-height:2rem}
+}

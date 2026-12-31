@@ -4,6 +4,9 @@ import { MainDisplay, UnitDisplay } from './display.js';
 import { ExtSseq } from './sseq.js';
 import { dialog, download } from './utils.js';
 import { openSocket } from './socket.js';
+import {findExample,readExample} from './examples.js';
+import {mountYoneda} from './yoneda.js';
+import {modules} from '../upstream/resolution.js';
 
 window.commandCounter = 0;
 window.commandQueue = [];
@@ -27,8 +30,103 @@ for (const [k, v] of url.searchParams.entries()) {
     params[k] = v;
 }
 
-if(!params.modules&&!params.module&&!params.module_json) params.module='S_2';
-if (params.module || params.module_json) {
+const example=findExample(params.example);
+const controller=new AbortController();
+let initialEdits,startingExample=false,shift=0;
+function readShift(action){
+    if(!action.ConstructJson) return 0;
+    const spec=JSON.parse(action.ConstructJson.data);
+    return Number.isSafeInteger(spec.shift)?spec.shift:0;
+}
+function showExamples() {
+    const root=document.getElementById('ss-examples');
+    root.hidden=false;
+    document.title='Examples · '+document.title;
+    document.getElementById('ss-library').setAttribute('aria-current','page');
+    const field=document.getElementById('ss-filter'),prime=document.getElementById('ss-prime');
+    const normalize=value=>value.normalize('NFKC').toLowerCase().replace(/[\s_{}()^\\-]/g,'');
+    const items=[...root.querySelectorAll('.ss-row,[data-yoneda-menu] a')].map(link=>({
+        link, p:link.dataset.p||'2',
+        text:normalize((link.dataset.name||'Yoneda')+' '+link.textContent+' '+link.search.split('=')[1]),
+    }));
+    function filter(){
+        const text=normalize(field.value);
+        let count=0;
+        for(const row of items) {
+            row.link.hidden=!!(prime.value&&prime.value!==row.p)||!row.text.includes(text);
+            if(!row.link.hidden) count++;
+        }
+        for(const section of root.querySelectorAll('section')) {
+            section.hidden=!section.querySelector('a:not([hidden])');
+            const jump=root.querySelector('nav a[href="#'+(section.id||'ss-representatives')+'"]');
+            jump.hidden=section.hidden;
+        }
+        document.getElementById('ss-count').textContent=count?count+' of '+items.length:'No matches';
+    }
+    field.addEventListener('input',filter);
+    prime.addEventListener('change',filter);
+    window.addEventListener('pageshow',filter);
+    filter();
+    const hash=document.getElementById(location.hash.slice(1));
+    if(hash&&root.contains(hash)) hash.scrollIntoView();
+}
+function openExample(item){
+    document.title=(item.title??item.module)+' · '+document.title;
+    const study=document.getElementById('ss-study');
+    study.hidden=false;
+    study.querySelector('strong').textContent=item.title??item.module;
+    study.querySelector('span').textContent=(item.shift?'Subtract '+item.shift+' from the displayed stem. ':'')+item.prompt;
+    document.getElementById('ss-source').href=item.source;
+    document.getElementById('ss-hint').textContent='Computing…';
+    document.getElementById('ss-stop').hidden=false;
+    startingExample=true;
+    readExample(item,controller.signal).then(text=>{
+        if(!controller.signal.aborted) loadHistory(text);
+    }).catch(error=>{
+        if(!controller.signal.aborted) messageHandler.Error({message:error.message});
+    });
+}
+function finishExample(seq) {
+    startingExample=false;
+    initialEdits=JSON.stringify(seq.history);
+    const history=document.getElementById('ss-edits');
+    history.hidden=!seq.history.length;
+    history.onclick=()=>{
+        document.getElementById('ss-clear').click();
+        window.display.generalPanel.gotoTab(2);
+    };
+    if(example.id==='tmf-lines'){
+        seq.styleProduct('h_0',{color:'red'});
+        seq.styleProduct('h_1',{bend:20,dash:'0.05,0.05'});
+        seq.hideStructlines('h_2');
+        window.display.generalPanel.gotoTab(1);
+    }
+    if(!example.focus) return;
+    const [x,y]=example.focus;
+    if(!seq.hasClasses(x,y,2)) throw Error('Missing E₂ group for this example.');
+    const button=document.getElementById('ss-return');
+    button.hidden=false;
+    button.onclick=()=>{
+        window.display.state=null;
+        document.getElementById('ss-hint').textContent='';
+        seq.chart.setPage(0);
+        seq.select([x,y]);
+        seq.chart.goto(x,y);
+        window.display.classPanel.gotoTab(0);
+    };
+    button.onclick();
+}
+if(params.yoneda||params.class) {
+    const root=document.getElementById('ss-yoneda');
+    root.hidden=false;
+    mountYoneda(root,params.yoneda||params.class);
+} else if(example) {
+    openExample(example);
+} else if(params.examples||params.example) {
+    if(params.example) document.getElementById('ss-hint').textContent='Unknown example. Choose one below.';
+    showExamples();
+} else if (!params.modules || params.module || params.module_json) {
+    if(!params.module&&!params.module_json) params.module='S_2';
     document.getElementById('ss-hint').textContent='Computing…';
     document.getElementById('ss-stop').hidden=false;
     const maxDegree = /^[1-9]\d*$/.test(params.degree)&&+params.degree<=2147483647?+params.degree:40;
@@ -43,7 +141,7 @@ if (params.module || params.module_json) {
         }
         : {
             ConstructJson: {
-                algebra_name: 'milnor',
+                algebra_name: algebra,
                 data: params.module_json,
             },
         };
@@ -73,12 +171,20 @@ if (params.module || params.module_json) {
     );
 } else {
     document.querySelector('#home').hidden=false;
+    document.getElementById('ss-new').setAttribute('aria-current','page');
 
     document.querySelectorAll('#home a[data]').forEach(a=>{
         a.addEventListener('click',event=>{
             try {
                 const alg=document.getElementById('ss-algebra').value;
-                a.href='?module='+encodeURIComponent(a.getAttribute('data'))+'&degree='+readDegree()+'&algebra='+alg;
+                const id=a.getAttribute('data');
+                if(!modules.find(m=>m.id===id).algebras.includes(alg)) {
+                    event.preventDefault();
+                    document.getElementById('ss-hint').textContent=id+' requires the Milnor basis. Change Steenrod basis to Milnor.';
+                    document.getElementById('ss-algebra').focus();
+                    return;
+                }
+                a.href='?module='+encodeURIComponent(id)+'&degree='+readDegree()+'&algebra='+alg;
             } catch {event.preventDefault();}
         });
     });
@@ -162,6 +268,7 @@ window.save = save;
 function loadHistory(hist) {
     const commands=parseHistory(hist);
     window.constructCommand=commands[0];
+    shift=readShift(window.constructCommand.action);
     window.sendSocket=openSocket([structuredClone(commands[0]),commands[1]],onMessage);
     window.commandQueue=commands.slice(2).reverse();
 }
@@ -231,7 +338,8 @@ messageHandler.Complete = () => {
             seq.chart.setPage(Math.min(seq.chart.pages.length-1,page));
             if(point&&seq.hasClasses(...point,seq.page)) seq.select(point);
         }
-        if(params.stem!=null&&params.s!=null) {
+        if(startingExample) finishExample(seq);
+        if(!example&&params.stem!=null&&params.s!=null) {
             const n=Number(params.stem),s=Number(params.s);
             delete params.stem;delete params.s;
             if(Number.isInteger(n)&&Number.isInteger(s)&&seq.hasClasses(n,s,2)){
@@ -255,6 +363,7 @@ messageHandler.QueryBoundaryStringResult = m =>
 messageHandler.QueryTableResult = m => queryResult('Resolution generators',m.b.coords,m.string);
 
 messageHandler.Error = m => {
+    controller.abort();
     window.sendSocket?.stop();
     const status = document.getElementById('ss-hint');
     status.textContent='Calculation stopped. '+m.message;
@@ -274,7 +383,7 @@ for (const id of ['json-upload','history-upload']) {
             else {
                 const data=JSON.stringify(JSON.parse(text));
                 const degree=readDegree();
-                const initial=[{sseq:'Main',recipients:['Resolver'],action:{ConstructJson:{algebra_name:'milnor',data}}},
+                const initial=[{sseq:'Main',recipients:['Resolver'],action:{ConstructJson:{algebra_name:document.getElementById('ss-algebra').value,data}}},
                     {sseq:'Main',recipients:['Resolver'],action:{Resolve:{max_degree:degree}}}];
                 loadHistory(initial.map(row=>JSON.stringify(row)).join('\n'));
             }
@@ -292,9 +401,15 @@ function readDegree(){
     return field.valueAsNumber;
 }
 document.getElementById('ss-stop').onclick=()=>messageHandler.Error({message:'Choose Modules to start again.'});
-document.getElementById('ss-new').onclick=e=>{
-    if(window.mainSseq?.history.length && !confirm('Leave this session? Save its history first to keep your assumptions.')) e.preventDefault();
-};
+for(const link of document.querySelectorAll('#sseq .ss-bar a, #ss-guide a')) {
+    if(link.getAttribute('href').startsWith('#')) continue;
+    link.addEventListener('click',e=>{
+        const seq=window.mainSseq;
+        if(!seq||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey) return;
+        const changed=example?!startingExample&&initialEdits!==JSON.stringify(seq.history):seq.history.length;
+        if(changed&&!confirm('Leave this session? Save its history first to keep your assumptions.')) e.preventDefault();
+    });
+}
 function sync(){
     const seq=window.mainSseq;
     if(!seq||!window.display) return;
@@ -302,16 +417,37 @@ function sync(){
     document.getElementById('ss-page').textContent='E'+seq.page;
     document.getElementById('ss-prev').disabled=chart.page===0;
     document.getElementById('ss-next').disabled=chart.page===chart.pages.length-1;
-    document.getElementById('ss-cell').textContent=seq.selected?'('+seq.selected.join(', ')+')':'';
+    document.getElementById('ss-cell').textContent=seq.selected?'('+seq.selected.join(', ')+')'+
+        (shift?' · original ('+(seq.selected[0]-shift)+', '+seq.selected[1]+')':''):'';
+    document.getElementById('ss-return').disabled=window.commandCounter>0;
+    document.getElementById('ss-edits').disabled=window.commandCounter>0;
     const [undo,redo]=window.display.footer.querySelectorAll('button');
     undo.disabled=window.commandCounter>0||!seq.history.length;
     redo.disabled=window.commandCounter>0||!seq.redoStack.length;
     document.getElementById('ss-stop').hidden=window.commandCounter===0;
-    const conflicts=chart.pages[0].querySelectorAll('.class-error').length;
-    document.getElementById('ss-conflicts').textContent=conflicts
-        ? 'Conflicting assumptions at '+conflicts+' basis '+(conflicts===1?'element.':'elements.')+' Check Hist.' : '';
+    const groups=chart.pages[0].querySelectorAll('.class-group:has(.class-error)');
+    const warning=document.getElementById('ss-conflicts');
+    warning.textContent='';
+    if(groups.length) {
+        warning.append('Conflicting assumptions. Check the history at ');
+        for(const group of groups) {
+            const x=Number(group.dataset.x), y=Number(group.dataset.y);
+            const button=document.createElement('button');
+            button.textContent='('+x+', '+y+')';
+            button.disabled=window.commandCounter>0;
+            button.onclick=()=>{
+                window.display.state=null;
+                chart.setPage(0);
+                seq.select([x,y]);
+                chart.goto(x,y);
+                window.display.classPanel.gotoTab(1);
+            };
+            warning.append(button,' ');
+        }
+    }
     document.getElementById('ss-workspace').setAttribute('aria-busy',String(window.commandCounter!==0));
-    const module=window.constructCommand.action.Construct?.module_name??'Custom';
+    const name=example?.module??window.constructCommand.action.Construct?.module_name??'Custom';
+    const module=name+(shift?' (shift '+(shift>0?'+':'')+shift+')':'');
     document.getElementById('ss-label').textContent=module+' · p = '+seq.p+' · stems ≤ '+seq.maxDegree;
 }
 function connect(seq){

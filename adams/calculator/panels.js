@@ -11,7 +11,7 @@ import {
     html,
 } from './utils.js';
 import './components.js';
-import { MIN_PAGE, lineToken } from './sseq.js';
+import { MIN_PAGE } from './sseq.js';
 
 class InputRow extends HTMLElement {
     static attributeMap = {
@@ -473,22 +473,6 @@ function* structlinePanel(sseq) {
             }
         });
 
-        const updateStyleObject = () => {
-            if (mult.style.styleObject === null) {
-                mult.style.styleObject = sseq.chart.addStyle();
-            }
-
-            let styleText = `.structline-${CSS.escape(lineToken(name))} {`;
-            if (mult.style.color !== 'black') {
-                styleText += `stroke: ${mult.style.color};`;
-            }
-            if (mult.style.dash !== '') {
-                styleText += `stroke-dasharray: ${mult.style.dash};`;
-            }
-            styleText += '}';
-            mult.style.styleObject.replaceSync(styleText);
-        };
-
         div.querySelector('input-row[label="Color"]').addEventListener(
             'change',
             e => {
@@ -496,19 +480,14 @@ function* structlinePanel(sseq) {
                     e.target.value=mult.style.color;
                     return;
                 }
-                mult.style.color = e.target.value;
-                updateStyleObject();
+                sseq.styleProduct(name,{color:e.target.value});
             },
         );
 
         div.querySelector('input-row[label="Bend"]').addEventListener(
             'change',
             e => {
-                mult.style.bend = Number.isFinite(Number(e.target.value)) ? Number(e.target.value) : 0;
-                if (sseq.visibleStructlines.has(name)) {
-                    sseq.hideStructlines(name);
-                    sseq.showStructlines(name);
-                }
+                sseq.styleProduct(name,{bend:Number.isFinite(Number(e.target.value))?Number(e.target.value):0});
             },
         );
 
@@ -516,8 +495,7 @@ function* structlinePanel(sseq) {
             'change',
             e => {
                 if(!/^[0-9., ]*$/.test(e.target.value)) {e.target.value=mult.style.dash;return;}
-                mult.style.dash = e.target.value;
-                updateStyleObject();
+                sseq.styleProduct(name,{dash:e.target.value});
             },
         );
 

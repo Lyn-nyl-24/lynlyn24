@@ -766,6 +766,20 @@ export class ExtSseq {
         }
     }
 
+    styleProduct(name, changes) {
+        const style=this.products.get(name).style;
+        Object.assign(style,changes);
+        style.styleObject??=this.chart.addStyle();
+        const selector='.structline-'+CSS.escape(lineToken(name));
+        const stroke=style.color==='black'?'':'stroke: '+style.color+';';
+        const dash=style.dash?'stroke-dasharray: '+style.dash+';':'';
+        style.styleObject.replaceSync(selector+'{'+stroke+dash+'}');
+        if('bend' in changes && this.visibleStructlines.has(name)) {
+            this.hideStructlines(name);
+            this.showStructlines(name);
+        }
+    }
+
     hideStructlines(name) {
         if (!this.visibleStructlines.has(name)) {
             return;

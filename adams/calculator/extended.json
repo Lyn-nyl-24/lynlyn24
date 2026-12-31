@@ -1,0 +1,290 @@
+{
+  "C2_sm_Ctau": {
+    "p": 2,
+    "algebra": {
+      "kind": "motivic_mod_tau"
+    },
+    "type": "finite dimensional module",
+    "gens": {
+      "x0": 0,
+      "x1": 1
+    },
+    "actions": [
+      "b x0 = x1"
+    ]
+  },
+  "C5v1": {
+    "p": 5,
+    "type": "finite dimensional module",
+    "gens": {
+      "x0": 0,
+      "x1": 1,
+      "x9": 9,
+      "x10": 10
+    },
+    "actions": [
+      "b x0 = x1",
+      "P1 x1 = x9",
+      "b x9 = x10"
+    ],
+    "self_maps": [
+      {
+        "hom_deg": 1,
+        "int_deg": 49,
+        "map_data": [
+          [
+            1
+          ]
+        ],
+        "name": "v_2"
+      },
+      {
+        "hom_deg": 2,
+        "int_deg": 40,
+        "map_data": [
+          [
+            1
+          ]
+        ],
+        "name": "b"
+      }
+    ]
+  },
+  "Calpha_P": {
+    "p": 3,
+    "algebra": {
+      "kind": "reduced_powers"
+    },
+    "type": "finite dimensional module",
+    "gens": {
+      "x0": 0,
+      "x4": 4
+    },
+    "actions": [
+      "P1 x0 = x4"
+    ]
+  },
+  "Ctau": {
+    "p": 2,
+    "algebra": {
+      "kind": "motivic_mod_tau"
+    },
+    "type": "finite dimensional module",
+    "gens": {
+      "x0": 0
+    },
+    "actions": []
+  },
+  "kq_sm_Ctau": {
+    "p": 2,
+    "algebra": {
+      "kind": "motivic_mod_tau",
+      "profile": {
+        "truncated": true,
+        "p_part": [
+          1
+        ],
+        "q_part": 3
+      }
+    },
+    "type": "finite dimensional module",
+    "gens": {
+      "x0": 0
+    },
+    "actions": []
+  },
+  "l": {
+    "p": 5,
+    "algebra": {
+      "profile": {
+        "truncated": false,
+        "q_part": 4294967292,
+        "p_part": [
+          0
+        ]
+      }
+    },
+    "type": "finite dimensional module",
+    "gens": {
+      "x0": 0
+    },
+    "actions": [],
+    "self_maps": [
+      {
+        "hom_deg": 1,
+        "int_deg": 49,
+        "map_data": [
+          [
+            1
+          ]
+        ],
+        "name": "v_2"
+      },
+      {
+        "hom_deg": 1,
+        "int_deg": 249,
+        "map_data": [
+          [
+            1
+          ]
+        ],
+        "name": "v_3"
+      }
+    ]
+  },
+  "RP_-4_inf": {
+    "p": 2,
+    "type": "real projective space",
+    "min": -4
+  },
+  "S_3_P": {
+    "p": 3,
+    "algebra": {
+      "kind": "reduced_powers"
+    },
+    "type": "finite dimensional module",
+    "gens": {
+      "x0": 0
+    },
+    "actions": []
+  },
+  "S_5": {
+    "p": 5,
+    "type": "finite dimensional module",
+    "gens": {
+      "x0": 0
+    },
+    "actions": [],
+    "products": [
+      {
+        "class": [
+          1
+        ],
+        "hom_deg": 2,
+        "int_deg": 40,
+        "name": "\\beta"
+      }
+    ]
+  },
+  "S_7": {
+    "p": 7,
+    "type": "finite dimensional module",
+    "gens": {
+      "x0": 0
+    },
+    "actions": []
+  },
+  "t1": {
+    "p": 5,
+    "algebra": {
+      "profile": {
+        "truncated": false,
+        "p_part": [
+          0
+        ]
+      }
+    },
+    "type": "finite dimensional module",
+    "gens": {
+      "x0": 0
+    },
+    "actions": []
+  },
+  "tmf-mod-eta-nu": {
+    "p": 2,
+    "algebra": {
+      "profile": {
+        "truncated": true,
+        "p_part": [
+          3,
+          2,
+          1
+        ]
+      }
+    },
+    "type": "finite dimensional module",
+    "gens": {
+      "x0": 0,
+      "x2": 2,
+      "x4": 4,
+      "x6": 6
+    },
+    "actions": [
+      "Sq2 x0 = x2",
+      "Sq4 x0 = x4",
+      "Sq4 x2 = x6",
+      "Sq2 x4 = x6"
+    ],
+    "self_maps": [
+      {
+        "hom_deg": 1,
+        "int_deg": 6,
+        "map_data": [
+          [
+            1
+          ]
+        ],
+        "name": "\\gamma"
+      }
+    ]
+  },
+  "tmf-mod-eta": {
+    "p": 2,
+    "algebra": {
+      "profile": {
+        "truncated": true,
+        "p_part": [
+          3,
+          2,
+          1
+        ]
+      }
+    },
+    "type": "finite dimensional module",
+    "gens": {
+      "x0": 0,
+      "x2": 2
+    },
+    "actions": [
+      "Sq2 x0 = x2"
+    ]
+  },
+  "tmf-mod-nu": {
+    "p": 2,
+    "algebra": {
+      "profile": {
+        "truncated": true,
+        "p_part": [
+          3,
+          2,
+          1
+        ]
+      }
+    },
+    "type": "finite dimensional module",
+    "gens": {
+      "x0": 0,
+      "x2": 4
+    },
+    "actions": [
+      "Sq4 x0 = x2"
+    ]
+  },
+  "tmf_RP": {
+    "p": 2,
+    "algebra": {
+      "profile": {
+        "truncated": true,
+        "p_part": [
+          3,
+          2,
+          1
+        ]
+      }
+    },
+    "type": "real projective space",
+    "min": -16,
+    "max": -1,
+    "clear_bottom": true
+  }
+}
