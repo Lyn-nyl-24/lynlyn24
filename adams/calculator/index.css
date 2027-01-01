@@ -289,61 +289,101 @@ paged-chart {
 
 }
 
-#sseq {font: .925rem/1.48 var(--sans);color:var(--ink);width:100%;max-width:115rem;margin:auto}
-#sseq :where(button,select,input,.input) {background:var(--paper);color:var(--ink);font:inherit;min-width:0;max-width:100%;border:1px solid var(--line);border-radius:.23rem}
-#sseq :where(button,select,summary) {cursor:pointer}
-#sseq :where(button,summary):hover {color:var(--accent)}
-#sseq button:disabled {opacity:.42;cursor:default;background:transparent}
-#sseq :is(button,input,summary,select,span[tabindex],[tabindex]):focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
-#sseq .ss-bar,#ss-tools,#sseq .ss-setup,#ss-locate div,#sseq .ss-import {display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .75rem}
+/* Match the full-viewport interface. The reader's layout remains untouched
+   on article pages. Keep its theme preference and local math fonts here. */
+body:has(#sseq) {overflow:hidden}
+body:has(#sseq) > :is(header,footer) {display:none}
+#sseq {
+    --ink:#000;--paper:white;--muted:#535960;--line:#ccc;--soft-line:#ddd;
+    --accent:#135fc8;--tint:#f3f6fa;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
+    --serif:var(--sans);
+    position:fixed;inset:0;z-index:20;margin:0;overflow:auto;
+    padding:0;font:1rem/1.5 var(--sans);color:var(--ink);background:var(--paper);
+}
+:root[data-theme=dark] #sseq {
+    --ink:#eee;--paper:#17191c;--muted:#bbc1ca;--line:#626875;
+    --soft-line:#424953;--accent:#8dbbff;--tint:#262b31;
+}
+#sseq.ss-running {display:flex;flex-direction:column}
 #sseq [hidden] {display:none!important}
-#sseq .ss-bar {padding:.75rem 1rem;border-bottom:1px solid var(--line)}
-#sseq .ss-bar nav {margin-left:auto;display:flex;gap:1rem}
-#sseq .ss-bar h1 {font:400 clamp(1.25rem,2vw,1.65rem)/1.2 var(--serif);margin:0}
-#sseq .ss-bar a {text-decoration:none}
-#sseq .ss-bar [aria-current] {text-decoration:underline;text-underline-offset:.3em}
-#ss-examples {max-width:56rem;padding:1.25rem clamp(.8rem,3vw,2rem) 0;margin:auto}
+#sseq :where(button,input,select,.input) {color:inherit;font:inherit;min-width:0;max-width:100%;background:var(--paper)}
+#sseq :where(button,select,summary) {cursor:pointer}
+#sseq :where(button,summary):hover,#sseq a {color:var(--accent)}
+#sseq :where(button,select) {border:1px solid var(--line);border-radius:.25rem}
+#sseq button:disabled {opacity:.55;cursor:default}
+#sseq :is(button,input,summary,select,a,[tabindex]):focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+#sseq a:hover {text-decoration:underline}
+#sseq math {font-family:var(--math-font)}
+#sseq .ss-bar,#ss-links,#sseq .ss-setup,#ss-tools:popover-open,#ss-locate div,#sseq .ss-actions {
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.35rem .8rem;
+}
+#sseq .ss-bar {font-size:.875rem;padding:.9rem .4rem 0}
+#sseq .ss-bar [aria-current] {text-decoration:underline;text-underline-offset:.22em}
+#sseq :is(.ss-bar,#ss-links,.ss-actions) button {border:none;background:none;padding:0;color:var(--accent)}
+#sseq :is(.ss-bar,#ss-links,.ss-actions) button:hover {text-decoration:underline}
+#sseq #home {height:auto;padding:0 .4rem 2rem}
+#home h1 {font-size:2em;line-height:1.25}
+#home h2 {font-size:1.5em}
+#home a {color:var(--accent)}
+#sseq .flex-grid {width:min(150px,calc(50% - 20px));overflow-wrap:anywhere}
+#sseq .ss-setup {margin-top:1.5rem;font-size:.9rem}
+#sseq .ss-setup select {padding:.4rem}
+#sseq .ss-import label {position:relative;display:inline-block}
+#sseq .ss-import label:focus-within {outline:2px solid var(--accent)}
+#sseq .ss-import input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#ss-examples {max-width:54rem;padding:1.5rem clamp(.8rem,3vw,2rem) 3rem;margin:auto}
 #ss-examples :is(.ss-index,nav,.ss-search) {display:flex;gap:.5rem 1rem;align-items:center;flex-wrap:wrap}
 #ss-examples .ss-index {justify-content:space-between}
 #ss-representatives [data-yoneda-menu]>div {display:flex;flex-wrap:wrap;gap:.3rem 1.25rem}
-#ss-representatives a {display:inline-block;padding:.42rem 0;color:var(--accent)}
-#ss-examples h2 {font:400 1.45rem/1.3 var(--serif);margin:1.8rem 0 .55rem}
+#ss-representatives a {display:inline-block;padding:.42rem 0}
+#ss-examples h2 {font:400 1.45rem/1.3 var(--sans);margin:1.8rem 0 .55rem}
 #ss-examples .ss-index h2 {font-size:1.8rem;margin:0}
-#ss-examples p {line-height:1.6}
-#ss-examples :is(section,#ss-representatives) {scroll-margin-top:5rem}
+#ss-examples :is(section,#ss-representatives) {scroll-margin-top:1rem}
 #ss-examples :is(input,select) {padding:.42em .62em}
 #ss-examples input {flex:1 1 10rem}
-#ss-examples .ss-row {display:grid;grid-template-columns:minmax(8.5rem,20%) 1fr 4.5rem;gap:.25rem 1rem;padding:.7rem .15rem;border-top:1px solid var(--line);color:var(--ink);align-items:baseline;text-decoration:none;overflow-wrap:anywhere}
-#ss-examples .ss-row:hover {background:var(--tint);text-decoration:none}
+#ss-examples .ss-row {display:grid;grid-template-columns:minmax(8.5rem,20%) 1fr 4.5rem;gap:.25rem 1rem;padding:.65rem .15rem;border-top:1px solid var(--soft-line);color:var(--ink);align-items:baseline;text-decoration:none;overflow-wrap:anywhere;font-size:.92rem}
+#ss-examples .ss-row:hover {background:var(--tint)}
 #ss-examples .ss-row span:first-child {color:var(--accent);font-size:1rem}
 #ss-examples .ss-row strong {display:block;font-weight:600}
 #ss-examples .ss-row small,#ss-count {text-align:right;font-size:.86rem;color:var(--muted);font-variant-numeric:tabular-nums}
-#ss-study {padding:.42rem 1rem;line-height:1.5;border-bottom:1px solid var(--soft-line);font-size:.87rem}
-#ss-study strong {margin-right:.55em}
-#ss-study :is(button,a) {padding:.15rem .4rem;color:var(--accent);background:none;border:0}
-#sseq.ss-expanded #ss-study {display:none}
-#sseq a:hover {text-decoration:underline}
+#ss-workspace {min-height:0;flex:1}
+#ss-workspace side-bar {min-width:15rem;max-width:55%;border-color:var(--soft-line);background:var(--paper)}
+#ss-workspace side-bar .sidebar-adjuster {width:.45rem!important;left:-.2rem!important;z-index:1}
+#sseq .tab-header-item {font:inherit;color:var(--ink);background:none;border:0;border-radius:0;border-bottom:2px solid transparent}
+#sseq .tab-header-item:hover {border-bottom-color:#3677d999}
+#sseq .tab-header-item.active {border-bottom-color:#3677d9}
+#sseq .tab-header:has(:nth-child(4)) .tab-header-item {margin:5px 2px;padding:5px 7px}
+#sseq .footer .ss-bar {font-size:.83rem;gap:.25rem .65rem;padding:.45rem 0 0}
+#sseq .button {border-color:var(--line);color:var(--ink)}
+#sseq .button:is(:disabled,:focus,:active) {background:var(--tint)}
+#ss-study {font-size:.91rem;overflow-wrap:anywhere;padding-block:.7rem 1rem}
+#ss-study :is(h3,strong) {font:600 1rem/1.35 var(--sans);margin:.75rem 0 .4rem}
+#ss-study :is(p,h3):empty {display:none}
+#ss-study p {margin:.5rem 0}
+#ss-study .ss-steps {display:flex;gap:.3rem;margin:.7rem 0}
+#ss-study :is(select,button) {padding:.25rem .4rem}
+#ss-study select {flex:1;text-overflow:ellipsis}
+#ss-study :is(#ss-back,#ss-forward) {min-width:1.9rem}
+#ss-study .ss-actions {justify-content:start;gap:.2rem .7rem}
+#ss-study :is(.ss-actions,details,#ss-value) {font-size:.85rem}
+#ss-study details {border-top:1px solid var(--soft-line);margin-top:.75rem;padding-top:.6rem}
+#ss-study a {display:block;margin:.35rem 0}
+#ss-value {white-space:pre-line;font-variant-numeric:tabular-nums;color:var(--muted)}
+#ss-tools {position:fixed;inset:auto .65rem 3.4rem auto;width:min(19rem,95vw);max-height:80dvh;overflow:auto;
+    padding:.75rem;background:var(--paper);border:1px solid var(--line);color:var(--ink);border-radius:5px;
+    font-size:.9rem;gap:.35rem;margin:0}
+#ss-tools-toggle {anchor-name:--sseq-tools}
+@supports (bottom:anchor(top)) {
+    #ss-tools {position-anchor:--sseq-tools;bottom:calc(anchor(top) + .4rem)}
+}
+#ss-label,#ss-cell,#ss-links {width:100%;text-align:center}
 #ss-label,#ss-cell {color:var(--muted);font-variant-numeric:tabular-nums}
-#ss-tools {font-size:.85rem;gap:.14rem;padding:.25rem .65rem;border-bottom:1px solid var(--soft-line)}
-#ss-tools button,#ss-tools summary,#ss-page {padding:.3rem .6rem;min-width:2.1rem;text-align:center;background:none;border:0}
-#ss-tools button:hover,#ss-tools summary:hover {background:var(--tint)}
-#ss-page {font:1.06rem var(--serif);color:var(--accent)}
-#ss-locate {position:relative;margin-left:auto}
-#ss-locate div {position:absolute;top:100%;right:0;z-index:2;padding:1em;width:min(15rem,65vw);background:var(--paper);border:1px solid var(--line)}
+#ss-tools :is(button,summary),#ss-page {padding:.25rem .42rem;min-width:2rem;text-align:center}
+#ss-locate[open] {width:100%}
 #ss-locate label {display:flex;align-items:center;justify-content:space-between;gap:.5rem;width:100%}
 #ss-locate input,#ss-degree {width:5.5rem}
-#ss-locate #ss-go,#ss-stop {border:1px solid var(--line)}
-#ss-workspace {height:max(28rem,calc(100svh - 12rem));border-bottom:1px solid var(--line)}
-#ss-workspace side-bar {width:16rem;min-width:14rem;max-width:55%;background:var(--paper);border:0;border-radius:0;border-left:1px solid var(--line);margin:0}
-#ss-workspace side-bar .sidebar-adjuster {width:.45rem!important;left:-.2rem!important;z-index:1}
-#sseq .tab-header-item {background:none;border:0;color:var(--muted);border-radius:0;border-bottom:2px solid transparent;margin:.16rem;padding:.55rem}
-#sseq .tab-header-item.active {border-bottom-color:var(--accent);color:var(--ink)}
-#sseq side-bar h2 {font:400 1.22rem/1.3 var(--serif)}
-#sseq side-bar .tab-main {padding:0 .9rem .5rem;overflow:auto}
-#sseq .button {background:none;color:var(--ink);border-color:var(--line);box-shadow:none}
-#sseq .button:hover {color:var(--accent);border-color:currentColor}
-#sseq .footer {padding:.5rem .9rem .8rem}
-#sseq dialog {color:var(--ink);background:var(--paper);border:1px solid var(--line);max-width:calc(100vw - 1.2rem);overflow:auto;border-radius:.35rem}
+#sseq dialog {color:var(--ink);background:var(--paper);border:1px solid var(--line);max-width:calc(100vw - 1.2rem);overflow:auto}
 #sseq dialog h5 {background:var(--tint)}
 #sseq dialog footer,#sseq .ss-product {display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:center}
 #sseq #unitsseq-body {height:100%;min-height:0}
@@ -354,43 +394,36 @@ paged-chart {
 #sseq .remove-action {float:right;color:var(--accent);padding:.1rem .44rem}
 #sseq .center {text-align:center}
 #sseq .panel-line[role] {cursor:pointer;color:var(--accent)}
-#sseq .ss-setup {justify-content:center}
-#sseq .ss-setup select {padding:.4em}
-#sseq .ss-import label {display:grid;gap:.3rem;max-width:100%}
-#sseq #home {height:auto;padding:1.5rem 1rem;max-width:52rem;margin:auto}
-#sseq #home a {color:var(--accent);font-size:1.06rem}
-#sseq #home section>div:not(.ss-import) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8rem,100%),1fr));gap:1rem .5rem}
-#sseq .flex-grid {margin:0;width:auto;overflow:auto}
-#sseq math {font-family:var(--math-font)}
-#ss-guide,#ss-result {width:var(--reading-width);margin:2rem auto 4rem}
-#ss-guide {font:1.08rem/1.66 var(--serif)}
+#sseq #ss-guide {width:44rem;padding:1.2rem 1.6rem;line-height:1.65}
+#sseq #ss-close {float:right}
+#ss-result {max-height:26dvh;overflow:auto;padding:.4rem 1rem;border-top:1px solid var(--line)}
 #ss-result pre {overflow:auto}
 #sseq .ss-state {text-align:center;color:var(--accent);overflow-wrap:anywhere}
 #ss-stop {margin:.22rem .6rem}
 #ss-conflicts {color:var(--accent);text-align:center;font-size:.9rem;margin:.35rem 1rem}
 #ss-conflicts button {padding:.15rem .35rem;border:none;color:inherit;text-decoration:underline;text-underline-offset:.2em}
 #ss-conflicts:empty {display:none}
-#sseq.ss-expanded {position:fixed;inset:0;background:var(--paper);z-index:1000;display:flex;flex-direction:column;overflow:auto;max-width:none}
-#sseq.ss-expanded :is(.ss-bar,#ss-guide) {display:none}
-#sseq.ss-expanded #ss-workspace {flex:1;min-height:26rem}
-body:has(#sseq.ss-expanded) {overflow:hidden}
+#sseq.ss-expanded side-bar {display:none}
+#ss-exit {position:absolute;top:.5rem;right:.5rem;z-index:2}
 @media(max-width:720px) {
-  #ss-examples .ss-row {grid-template-columns:1fr auto}
-  #ss-examples .ss-row span:nth-child(2) {grid-row:2;grid-column:1/-1}
-  #ss-examples .ss-row small {grid-row:1;grid-column:2}
-  #ss-examples .ss-search {gap:.5rem}
-  #ss-study {padding:.5rem .7rem}
-  #sseq .ss-bar {gap:.25rem .75rem;padding:.5rem .7rem;font-size:.82rem}
-  #ss-workspace {flex-direction:column;height:auto}
-  #ss-workspace>paged-chart {height:clamp(17rem,48svh,34rem)!important;min-height:0!important;flex:0 0 auto!important}
-  #ss-workspace side-bar {height:22rem;max-width:100%;width:100%!important;border-left:0;border-top:1px solid var(--line)}
-  #ss-workspace .sidebar-adjuster {display:none}
-  #sseq.ss-expanded #ss-workspace {min-height:38rem}
-  #sseq.ss-expanded #ss-workspace side-bar {flex:1;min-height:0}
-  #sseq.ss-expanded #ss-workspace>paged-chart {height:43svh!important}
-  #ss-tools {padding:.18rem;gap:.05rem}
-  #ss-tools button,#ss-tools summary,#ss-page {padding:.3rem .36rem;min-width:1.65rem;min-height:2.15rem}
-  #ss-locate div {position:fixed;top:30%;right:.55rem}
-  #ss-cell {order:5}
-  #sseq #unitsseq-dialog {width:95%;height:90%}
+    #home h1 {font-size:1.6rem}
+    #ss-examples .ss-row {grid-template-columns:1fr auto}
+    #ss-examples .ss-row span:nth-child(2) {grid-row:2;grid-column:1/-1}
+    #ss-examples .ss-row small {grid-row:1;grid-column:2}
+    #ss-examples .ss-search {gap:.5rem}
+    #ss-workspace {flex-direction:column}
+    #ss-workspace>paged-chart {height:44dvh!important;min-height:0!important;flex:0 0 auto!important}
+    #ss-workspace side-bar {width:auto!important;min-width:0;max-width:none;flex:1;min-height:16rem;margin:5px}
+    #ss-workspace .sidebar-adjuster {display:none}
+    #sseq.ss-expanded #ss-workspace>paged-chart {height:100%!important}
+    #sseq #unitsseq-dialog {width:95%;height:90%}
+    #ss-workspace {overflow:auto}
+    #sseq .footer {padding:.25rem .4rem .4rem}
+    #sseq .footer :is(.button-row,.button) {display:inline-flex;width:auto!important;gap:4px}
+    #sseq .footer .ss-bar {padding-top:.2rem}
+    #sseq .footer .button {padding:.25rem .65rem}
+}
+@media(max-height:550px) and (min-width:721px) {
+    #ss-workspace side-bar {overflow:auto}
+    #ss-workspace side-bar .inner {min-height:22rem}
 }

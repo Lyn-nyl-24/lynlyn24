@@ -1,4 +1,3 @@
-#sseq #home [data-yoneda-menu] {margin-block:1.7rem}
 #ss-yoneda {width:min(100%,88rem);margin-inline:auto;padding:.9rem clamp(.6rem,2vw,1.4rem);font-variant-numeric:tabular-nums}
 #ss-yoneda :is(.y-title,.y-controls,.y-zoom,.y-buttons) {display:flex;flex-wrap:wrap;align-items:center;gap:.38rem}
 #ss-yoneda .y-title {justify-content:space-between}
@@ -11,11 +10,21 @@
 #ss-yoneda select {margin-left:.2rem}
 #ss-yoneda .y-zoom {margin-left:auto}
 #ss-yoneda .y-zoom button {min-width:2.25rem}
-#ss-yoneda .y-work {display:grid;grid-template-columns:minmax(0,1fr) minmax(17rem,20rem);border-block:1px solid var(--line);--y-height:clamp(22rem,58svh,42rem)}
+#ss-yoneda .y-work {display:grid;grid-template-columns:minmax(0,1fr) minmax(18rem,22rem);border-block:1px solid var(--line);--y-height:clamp(24rem,62svh,43rem)}
 #ss-yoneda [data-y-chart] {overflow:auto;height:var(--y-height)}
 #ss-yoneda [data-y-chart] svg {display:block;max-width:none;margin:auto}
 #ss-yoneda .y-reader {max-height:var(--y-height);overflow:auto;border-left:1px solid var(--line);padding:.8rem}
 #ss-yoneda .y-reader select {display:block;width:100%;margin:.3rem 0 .45rem}
+#ss-yoneda .y-guide {border-bottom:1px solid var(--soft-line);padding-bottom:.55rem;margin-bottom:.6rem}
+#ss-yoneda .y-guide-head {display:flex;align-items:center;justify-content:space-between;gap:.3rem;flex-wrap:wrap}
+#ss-yoneda [data-y-guide] {margin-top:.4rem}
+#ss-yoneda .y-guide h3 {margin:.65rem 0 .4rem;font-size:1.2rem}
+#ss-yoneda .y-guide :is([data-y-toggle],[data-y-focus]) {padding:0 .15rem;min-height:1.5rem;color:var(--accent);border:0;text-decoration:underline;text-underline-offset:.18em}
+#ss-yoneda [data-y-ranks] {width:100%;border-collapse:collapse;font-size:.82rem}
+#ss-yoneda [data-y-ranks] :is(th,td) {text-align:right;padding:.1rem .12rem;border-bottom:1px solid var(--soft-line)}
+#ss-yoneda [data-y-ranks] th:first-child {text-align:left}
+#ss-yoneda [data-y-ranks] caption {text-align:left;color:var(--muted)}
+#ss-yoneda .y-grid .y-row {stroke:var(--accent);stroke-width:2;opacity:.75}
 #ss-yoneda .y-buttons button {flex:auto}
 #ss-yoneda h3 {font:400 1.1rem/1.35 var(--serif);margin:1rem 0 0}
 #ss-yoneda h4 {font:600 .9rem/1.4 var(--sans);margin:.8rem 0 0}
@@ -42,4 +51,5 @@
   #ss-yoneda .y-zoom button {flex:auto}
   #ss-yoneda :is(button,select) {min-height:2.5rem}
   #ss-yoneda [data-y-jump] {min-height:2rem}
+  #ss-yoneda .y-guide :is([data-y-toggle],[data-y-focus]) {min-height:2rem}
 }

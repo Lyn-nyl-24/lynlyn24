@@ -5,6 +5,7 @@ import { ExtSseq } from './sseq.js';
 import { dialog, download } from './utils.js';
 import { openSocket } from './socket.js';
 import {findExample,readExample} from './examples.js';
+import {mountStudy} from './study.js';
 import {mountYoneda} from './yoneda.js';
 import {modules} from '../upstream/resolution.js';
 
@@ -32,7 +33,7 @@ for (const [k, v] of url.searchParams.entries()) {
 
 const example=findExample(params.example);
 const controller=new AbortController();
-let initialEdits,startingExample=false,shift=0;
+let study,startingExample=false,shift=0;
 function readShift(action){
     if(!action.ConstructJson) return 0;
     const spec=JSON.parse(action.ConstructJson.data);
@@ -72,11 +73,6 @@ function showExamples() {
 }
 function openExample(item){
     document.title=(item.title??item.module)+' · '+document.title;
-    const study=document.getElementById('ss-study');
-    study.hidden=false;
-    study.querySelector('strong').textContent=item.title??item.module;
-    study.querySelector('span').textContent=(item.shift?'Subtract '+item.shift+' from the displayed stem. ':'')+item.prompt;
-    document.getElementById('ss-source').href=item.source;
     document.getElementById('ss-hint').textContent='Computing…';
     document.getElementById('ss-stop').hidden=false;
     startingExample=true;
@@ -88,34 +84,18 @@ function openExample(item){
 }
 function finishExample(seq) {
     startingExample=false;
-    initialEdits=JSON.stringify(seq.history);
-    const history=document.getElementById('ss-edits');
-    history.hidden=!seq.history.length;
-    history.onclick=()=>{
-        document.getElementById('ss-clear').click();
-        window.display.generalPanel.gotoTab(2);
-    };
-    if(example.id==='tmf-lines'){
-        seq.styleProduct('h_0',{color:'red'});
-        seq.styleProduct('h_1',{bend:20,dash:'0.05,0.05'});
-        seq.hideStructlines('h_2');
-        window.display.generalPanel.gotoTab(1);
-    }
-    if(!example.focus) return;
-    const [x,y]=example.focus;
-    if(!seq.hasClasses(x,y,2)) throw Error('Missing E₂ group for this example.');
-    const button=document.getElementById('ss-return');
-    button.hidden=false;
-    button.onclick=()=>{
-        window.display.state=null;
-        document.getElementById('ss-hint').textContent='';
-        seq.chart.setPage(0);
-        seq.select([x,y]);
-        seq.chart.goto(x,y);
-        window.display.classPanel.gotoTab(0);
-    };
-    button.onclick();
+    study=mountStudy(example,seq,(history,redo,done)=>{
+        seq.history=history;
+        seq.redoStack=redo;
+        seq.selected=null;
+        rebuild(done);
+    });
 }
+document.getElementById('ss-close').onclick=()=>document.getElementById('ss-guide').close();
+document.getElementById('ss-help').onclick=()=>{
+    document.getElementById('ss-tools').hidePopover();
+    document.getElementById('ss-guide').showModal();
+};
 if(params.yoneda||params.class) {
     const root=document.getElementById('ss-yoneda');
     root.hidden=false;
@@ -125,7 +105,7 @@ if(params.yoneda||params.class) {
 } else if(params.examples||params.example) {
     if(params.example) document.getElementById('ss-hint').textContent='Unknown example. Choose one below.';
     showExamples();
-} else if (!params.modules || params.module || params.module_json) {
+} else if (params.module || params.module_json || params.degree || params.stem!=null) {
     if(!params.module&&!params.module_json) params.module='S_2';
     document.getElementById('ss-hint').textContent='Computing…';
     document.getElementById('ss-stop').hidden=false;
@@ -276,10 +256,10 @@ function loadHistory(hist) {
 // Clear in this engine version retains class names and user products. Rebuild
 // both managers so removing a command has the same semantics as a fresh import.
 let restoring;
-function rebuild(){
+function rebuild(done){
     const seq=window.mainSseq;
     const file=generateHistory();
-    restoring={redo:seq.redoStack.slice(),point:seq.selected,page:seq.chart.page};
+    restoring={done,redo:seq.redoStack.slice(),point:seq.selected,page:seq.chart.page};
     window.sendSocket.stop();
     window.commandCounter=0;
     window.display.state=null;
@@ -332,11 +312,12 @@ messageHandler.Complete = () => {
         if (window.commandQueue.length) {processCommandQueue();return;}
         const seq=window.mainSseq;
         if(restoring) {
-            const {point,page,redo}=restoring;
+            const {point,page,redo,done}=restoring;
             restoring=null;
             seq.redoStack=redo;
             seq.chart.setPage(Math.min(seq.chart.pages.length-1,page));
             if(point&&seq.hasClasses(...point,seq.page)) seq.select(point);
+            done?.();
         }
         if(startingExample) finishExample(seq);
         if(!example&&params.stem!=null&&params.s!=null) {
@@ -401,12 +382,12 @@ function readDegree(){
     return field.valueAsNumber;
 }
 document.getElementById('ss-stop').onclick=()=>messageHandler.Error({message:'Choose Modules to start again.'});
-for(const link of document.querySelectorAll('#sseq .ss-bar a, #ss-guide a')) {
+for(const link of document.querySelectorAll('#sseq .ss-bar a, #ss-guide a, #ss-links a')) {
     if(link.getAttribute('href').startsWith('#')) continue;
     link.addEventListener('click',e=>{
         const seq=window.mainSseq;
         if(!seq||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey) return;
-        const changed=example?!startingExample&&initialEdits!==JSON.stringify(seq.history):seq.history.length;
+        const changed=example?study?.changed():seq.history.length;
         if(changed&&!confirm('Leave this session? Save its history first to keep your assumptions.')) e.preventDefault();
     });
 }
@@ -419,28 +400,32 @@ function sync(){
     document.getElementById('ss-next').disabled=chart.page===chart.pages.length-1;
     document.getElementById('ss-cell').textContent=seq.selected?'('+seq.selected.join(', ')+')'+
         (shift?' · original ('+(seq.selected[0]-shift)+', '+seq.selected[1]+')':''):'';
-    document.getElementById('ss-return').disabled=window.commandCounter>0;
-    document.getElementById('ss-edits').disabled=window.commandCounter>0;
+    study?.refresh();
+    document.getElementById('ss-tools-toggle').textContent='E'+seq.page+' · Tools';
     const [undo,redo]=window.display.footer.querySelectorAll('button');
     undo.disabled=window.commandCounter>0||!seq.history.length;
     redo.disabled=window.commandCounter>0||!seq.redoStack.length;
     document.getElementById('ss-stop').hidden=window.commandCounter===0;
-    const groups=chart.pages[0].querySelectorAll('.class-group:has(.class-error)');
+    // Incompatible equations can be attached to a zero source. Such a
+    // position has no SVG circle, so read the actual sequencer state.
+    const groups=[];
+    seq.classState.data.forEach((row,i)=>row.forEach((state,y)=>{
+        if(state==='Error') groups.push([i+seq.minDegree,y]);
+    }));
     const warning=document.getElementById('ss-conflicts');
     warning.textContent='';
     if(groups.length) {
         warning.append('Conflicting assumptions. Check the history at ');
-        for(const group of groups) {
-            const x=Number(group.dataset.x), y=Number(group.dataset.y);
+        for(const [x,y] of groups) {
             const button=document.createElement('button');
             button.textContent='('+x+', '+y+')';
             button.disabled=window.commandCounter>0;
             button.onclick=()=>{
                 window.display.state=null;
                 chart.setPage(0);
-                seq.select([x,y]);
+                seq.select(seq.hasClasses(x,y,2)?[x,y]:null);
                 chart.goto(x,y);
-                window.display.classPanel.gotoTab(1);
+                window.display.currentPanel.gotoTab(seq.selected?1:2);
             };
             warning.append(button,' ');
         }
@@ -454,7 +439,12 @@ function connect(seq){
     seq.replay=rebuild;
     const chart=seq.chart;
     document.getElementById('ss-hint').textContent='';
-    document.getElementById('ss-tools').hidden=false;
+    const tools=document.getElementById('ss-tools');
+    tools.append(document.getElementById('ss-links'));
+    document.getElementById('ss-tools-toggle').hidden=false;
+    window.display.footer.append(document.querySelector('.ss-bar'));
+    document.getElementById('sseq').classList.add('ss-running');
+    chart.onResize();
     chart.setAttribute('tabindex','0');
     chart.setAttribute('aria-label','Adams chart. Left and right change page. Use Stem and Filtration to select a class.');
     chart.addEventListener('newpage',sync);
@@ -473,10 +463,13 @@ function connect(seq){
         const box=document.getElementById('sseq');
         const active=box.classList.toggle('ss-expanded');
         event.currentTarget.setAttribute('aria-pressed',String(active));
-        event.currentTarget.textContent=active?'Exit':'Expand';
+        tools.hidePopover();
+        document.getElementById('ss-exit').hidden=!active;
+        chart.onResize();
     };
+    document.getElementById('ss-exit').onclick=()=>document.getElementById('ss-focus').click();
     document.addEventListener('keydown',e=>{
-        if(e.key==='Escape'&&!document.querySelector('dialog[open]')) {
+        if(e.key==='Escape'&&!document.querySelector('dialog[open],:popover-open')) {
             if(document.getElementById('sseq').classList.contains('ss-expanded')) document.getElementById('ss-focus').click();
             else document.getElementById('ss-clear').click();
         }
@@ -491,6 +484,7 @@ function connect(seq){
         hint.textContent='';
         seq.select([n,s]);chart.goto(n,s);
         document.getElementById('ss-locate').open=false;
+        tools.hidePopover();
     };
     document.getElementById('ss-go').onclick=go;
     document.querySelector('#ss-locate').onkeydown=e=>{if(e.key==='Enter')go();};

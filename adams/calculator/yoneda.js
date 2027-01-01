@@ -55,15 +55,18 @@ export function yonedaModel(data) {
   // The data do not contain the maps needed to prove exactness.
   const t=columns.at(-1).max;
   check(columns.at(-1).size===1&&columns.every(c=>c.max<=t));
-  for(let d=0;d<=t;d++){
-    let rank=0;
-    for(const c of columns){
-      rank=(c.rows[d]?.length??0)-rank;
-      check(rank>=0);
+  const ranks=Array.from({length:t+1},(_,degree)=>{
+    const dimensions=columns.map(c=>c.rows[degree]?.length??0);
+    // r_i is the putative outgoing rank at M_i. The two outer ranks are zero.
+    const r=[0];
+    for(const dim of dimensions){
+      r.push(dim-r.at(-1));
+      check(r.at(-1)>=0);
     }
-    check(rank===0);
-  }
-  return {columns,nodes,actions,squares:[...squares].sort((a,b)=>a-b),t,s:columns.length-2};
+    check(r.at(-1)===0);
+    return {degree,dimensions,r};
+  });
+  return {columns,nodes,actions,ranks,squares:[...squares].sort((a,b)=>a-b),t,s:columns.length-2};
 }
 
 const margin=34, pitch=120, step=25;
@@ -75,7 +78,7 @@ export function yonedaDiagram(model,column=-1,k=0) {
   const grid=[],edges=[],points=[];
   for(let degree=min;degree<=max;degree++){
     const h=y(degree);
-    grid.push(`<path d="M${margin-6} ${h}H${width-margin+6}"/><text x="12" y="${h+4}">${degree}</text><text x="${width-12}" y="${h+4}">${degree}</text>`);
+    grid.push(`<path data-y-row="${degree}" d="M${margin-6} ${h}H${width-margin+6}"/><text x="12" y="${h+4}">${degree}</text><text x="${width-12}" y="${h+4}">${degree}</text>`);
   }
   for(const [i,c] of columns.entries()){
     const middle=margin+(i+.5)*pitch;
@@ -103,6 +106,83 @@ export function yonedaDiagram(model,column=-1,k=0) {
   return {svg,width,height,edgeCount:edges.length};
 }
 
+const stepCount=6;
+const vector=values=>'['+values.join(', ')+']';
+const basisName=d=>`e<sub>${d.degree},${d.index}</sub>`;
+const focusButton=(dot,title)=>`<button type="button" data-y-focus="${dot.id}">${title}</button>`;
+const indexOption=(i,label,selected)=>`<option value="${i}"${i===selected?' selected':''}>${label}</option>`;
+
+// Stay in file order in the selector. Start with a sum when there is one,
+// otherwise choose an image which teaches how to read a zero coefficient.
+function teachingAction(actions){
+  const score=a=>100*a.targets.length+a.output.length;
+  return actions.reduce((best,a,i)=>score(a)>score(actions[best])?i:best,0);
+}
+
+export function yonedaLesson(model,step,actionIndex=teachingAction(model.actions),degree){
+  const {nodes,columns,actions,s,t,ranks}=model;
+  const first=nodes[0],last=nodes.at(-1);
+  const initial=columns[0].size===1?'M0 is the field F₂ in degree 0.':
+    'M0 has two basis vectors. Sq¹ takes the degree-0 vector to the degree-1 vector. The file v₁ therefore has different input from a sphere example.';
+  if(step===1)return {
+    title:'Read the two ends',focus:first,
+    html:`<p>${columns.length} columns leave <i>s</i> = ${columns.length} − 2 = ${s} intermediate modules. ${initial}</p>
+      <p>${focusButton(first,'M0')} is on the left. At the other end, ${focusButton(last,'M'+last.column)} has one vector in degree <i>t</i> = ${t}. The stem is ${t} − ${s} = ${t-s}.</p>`,
+  };
+  const action=actions[actionIndex];
+  const {source,k,targets,output}=action;
+  const target=targets[0];
+  if(step===2||step===3){
+    const controls=`<label>Recorded action <select data-y-action>${actions.map(({source:d,k},i)=>
+      indexOption(i,`M${d.column} · (${d.degree}, ${d.index}) · Sq^${k}`,actionIndex)).join('')}</select></label>`;
+    const sourceName=basisName(source);
+    if(step===2)return {
+      title:'Locate the source',focus:source,action,controls,
+      html:`<p>In M${source.column}, read (degree, basis index) starting at zero. ${focusButton(source,sourceName)} is vector ${source.index+1} of ${columns[source.column].rows[source.degree].length} in degree ${source.degree}.</p>
+        <p>${square(k)} raises degree by ${k}. Look up to ${source.degree} + ${k} = ${target.degree} in the same column. There are ${output.length} possible coordinates there.</p>`,
+    };
+    const zeros=output.flatMap((x,i)=>x?[]:[i]);
+    const multi=actions.filter(a=>a.targets.length>1).length;
+    return {
+      title:'Decode the image',focus:target,action,controls,
+      html:`<p>${square(k)}(${focusButton(source,sourceName)}) = ${vector(output)}<br>= ${targets.map(d=>focusButton(d,basisName(d))).join(' + ')} in M${source.column}.</p>
+        <p>Each 1 contributes one basis vector in degree ${target.degree}. ${zeros.length?'Zero coefficients at '+(zeros.length===1?'index ':'indices ')+zeros.join(', ')+' contribute nothing. ':''}${targets.length>1?'The '+targets.length+' arcs give one sum over F₂. Repeated terms would cancel in pairs.':'This image has just one term.'}</p>
+        <p>${multi} of ${actions.length} listed actions have multiple terms.</p>`,
+    };
+  }
+  if(step===4||step===5){
+    degree??=target.degree;
+    const {dimensions,r}=ranks[degree];
+    const total=dimensions.reduce((n,m)=>n+m,0);
+    const focus=degree===target.degree?target:nodes.find(d=>d.degree===degree);
+    const controls=`<label>Internal degree <select data-y-degree>${ranks.map(({degree:d})=>indexOption(d,d,degree)).join('')}</select></label>`;
+    if(step===4)return {
+      title:'Derive the required ranks',degree,focus,controls,
+      html:`<p>At degree ${degree}, count dots from M0 to M${last.column}. The dimensions are ${vector(dimensions)}.</p>
+        <p>Suppose the arrows go from M<sub>i</sub> to M<sub>i−1</sub>. Write <i>r</i><sub>i</sub> for the outgoing rank, with <i>r</i><sub>0</sub> = 0. Exactness would identify the kernel with the incoming image.</p>
+        <p>Rank–nullity then gives</p>
+        <p><i>r</i><sub>i+1</sub> = dim M<sub>i</sub> − <i>r</i><sub>i</sub>.</p>
+        <p>${total?'Apply this once per column, in order.':'This row is empty. All ranks must be zero.'}</p>`,
+    };
+    const rows=dimensions.map((n,i)=>`<tr><th scope="row">M${i}</th><td>${n}</td><td>${r[i]}</td><td>${n} − ${r[i]} = ${r[i+1]}</td></tr>`).join('');
+    return {
+      title:'Check the dimensions',degree,focus,controls,
+      html:`<p>At degree ${degree}, each incoming rank becomes the next outgoing rank. The last must be 0.</p>
+        <p>All ${ranks.length} degrees from 0 to ${t} pass. Every required rank is nonnegative and the final rank is 0. These are necessary conditions.</p>
+        <table data-y-ranks><caption>Required ranks · degree ${degree}</caption><thead><tr><th scope="col">Module</th><th scope="col">Dim</th><th scope="col">Out</th><th scope="col">In</th></tr></thead><tbody>${rows}</tbody></table>`,
+    };
+  }
+  if(step!==stepCount)throw Error('Invalid Yoneda step.');
+  return {
+    title:'Separate actions from maps',focus:last,
+    html:`<p>A Yoneda extension would require an exact sequence of graded modules</p>
+      <p>0 → M${last.column} → M${s} → … → M1 → M0 → 0.</p>
+      <p>The file gives squares within each module. It omits these maps between modules. Their kernels and compatibility with squares cannot be checked here.</p>
+      <p>The data alone cannot verify exactness, the named Ext class or an Adams differential.${columns[0].size===1?'':' In particular the two-dimensional M0 rules out reading v₁ as a sphere-to-sphere extension.'}</p>
+      <p><a href="https://stacks.math.columbia.edu/tag/06XP" rel="noreferrer">Stacks, Definition 13.27.4 and Lemma 13.27.5</a></p>`,
+  };
+}
+
 function drawReader(root,id,model) {
   const {columns,nodes,squares,t,s}=model;
   const find=name=>root.querySelector('[data-y-'+name+']');
@@ -122,7 +202,16 @@ function drawReader(root,id,model) {
     </div>
     <div class="y-work">
       <div data-y-chart tabindex="0" role="region" aria-label="Module diagram. Scroll with arrow keys. All values are also available in the basis reader."></div>
-      <section class="y-reader" aria-label="Basis reader">
+      <section class="y-reader" aria-label="Guide and basis reader">
+        <div class="y-guide">
+          <div class="y-guide-head"><strong data-y-progress></strong><button type="button" data-y-toggle aria-expanded="true">Explore freely</button></div>
+          <div data-y-guide>
+            <div class="y-buttons"><button type="button" data-y-step-prev>Previous step</button><button type="button" data-y-step-next>Next step</button></div>
+            <h3 data-y-title></h3>
+            <div data-y-options></div>
+            <div data-y-lesson aria-live="polite"></div>
+          </div>
+        </div>
         <label>Basis vector <select data-y-basis></select></label>
         <div class="y-buttons"><button type="button" data-y-prev>Previous</button><button type="button" data-y-next>Next</button><button type="button" data-y-locate>Locate</button></div>
         <div data-y-detail aria-live="polite"></div>
@@ -134,31 +223,41 @@ function drawReader(root,id,model) {
       <p>Basis indices restart at zero in each degree. Sq<sup>k</sup> takes degree <i>d</i> to <i>d + k</i>. An output vector lists coefficients in the target basis over the field with two elements. Several nonzero entries in one vector describe a sum. The viewer draws one line per nonzero entry. A missing operation means no action was listed under that filter.</p>
       <p>Example names follow the upstream files. Parenthesized numbers distinguish alternative representatives. The supplementary v₁ file comes from the same directory and is outside the original menu.</p>
     </details>
-    <p class="y-references"><a href="${viewer}${id}.json" rel="noreferrer">Original ${id}.json</a> · <a href="${viewer}index.js" rel="noreferrer">Source viewer</a> · <a href="${upstream}ext/src/yoneda.rs" rel="noreferrer">Yoneda construction</a> · <a href="?examples=1#ss-representatives">Choose an example</a></p>`;
+    <p class="y-references"><a href="${viewer}${id}.json" rel="noreferrer">Original ${id}.json</a> · <a href="${viewer}index.js#L113-L133" rel="noreferrer">Source vectors</a> · <a href="${upstream}ext/src/yoneda.rs#L116-L170" rel="noreferrer">Yoneda construction and lift check</a> · <a href="https://stacks.math.columbia.edu/tag/06XP" rel="noreferrer">Yoneda extensions (§13.27)</a> · <a href="?examples=1#ss-representatives">Choose an example</a></p>`;
   const chart=find('chart'),basis=find('basis'),scope=find('module'),squareSelect=find('square');
   let diagram,visible,zoom=1,mode='auto';
-  const active=()=>nodes[Number(basis.value)];
+  let step=1,actionIndex=teachingAction(model.actions),degree,lesson;
+  const active=()=>basis.selectedIndex<0?undefined:nodes[Number(basis.value)];
   const accepts=a=>!Number(squareSelect.value)||a.k===Number(squareSelect.value);
+  function locatePoint(el){
+    const box=chart.getBoundingClientRect(),p=el.getBoundingClientRect();
+    chart.scrollBy(p.left+p.width/2-box.left-chart.clientWidth/2,p.top+p.height/2-box.top-chart.clientHeight/2);
+  }
   function detail(locate=false) {
     const dot=active();
+    const row=lesson?.degree==null?null:chart.querySelector('[data-y-row="'+lesson.degree+'"]');
+    for(const el of chart.querySelectorAll('.y-active,.y-adjacent,.y-row'))el.classList.remove('y-active','y-adjacent','y-row');
+    row?.classList.add('y-row');
+    find('prev').disabled=basis.selectedIndex<=0;
+    find('next').disabled=basis.selectedIndex===visible.length-1;
+    if(!dot){
+      find('detail').textContent='No basis vectors in this degree.';
+      if(locate&&row)locatePoint(row);
+      return;
+    }
     const out=dot.outgoing.filter(accepts),input=dot.incoming.filter(accepts);
     const jump=d=>`<button type="button" data-y-jump="${d.id}">degree ${d.degree} · basis ${d.index}</button>`;
     find('detail').innerHTML=`<h3>${label(dot)}</h3>
-      <h4>Images</h4>${out.map(a=>`<p>${square(a.k)} = [${a.output.join(', ')}]<br>${a.targets.map(jump).join(' + ')}</p>`).join('')||'<p>None listed in this view.</p>'}
-      <h4>Incoming terms</h4>${input.map(a=>`<p>${square(a.k)} from ${jump(a.source)}</p>`).join('')||'<p>None listed in this view.</p>'}`;
-    find('prev').disabled=basis.selectedIndex<=0;
-    find('next').disabled=basis.selectedIndex===visible.length-1;
-    for(const el of chart.querySelectorAll('.y-active,.y-adjacent'))el.classList.remove('y-active','y-adjacent');
+      <h4>Images</h4>${out.map(a=>`<p>${square(a.k)}(${basisName(dot)}) = ${vector(a.output)}<br>${a.targets.map(jump).join(' + ')}</p>`).join('')||'<p>None listed in this view.</p>'}
+      <h4>Incoming terms</h4>${input.map(a=>`<p>${square(a.k)} from ${jump(a.source)}<br>Full image ${vector(a.output)}</p>`).join('')||'<p>None listed in this view.</p>'}`;
     const point=i=>chart.querySelector('[data-y-point="'+i+'"]');
-    for(const edge of chart.querySelectorAll('[data-y-from="'+dot.id+'"],[data-y-to="'+dot.id+'"]')){
+    const selector=lesson?.action?'[data-y-from="'+lesson.action.source.id+'"]':'[data-y-from="'+dot.id+'"],[data-y-to="'+dot.id+'"]';
+    for(const edge of chart.querySelectorAll(selector)){
       edge.classList.add('y-active');
-      point(+edge.dataset.yFrom===dot.id?edge.dataset.yTo:edge.dataset.yFrom).classList.add('y-adjacent');
+      for(const key of [edge.dataset.yFrom,edge.dataset.yTo])if(+key!==dot.id)point(key).classList.add('y-adjacent');
     }
     point(dot.id).classList.add('y-active');
-    if(locate){
-      const box=chart.getBoundingClientRect(),p=point(dot.id).getBoundingClientRect();
-      chart.scrollBy(p.left+p.width/2-box.left-chart.clientWidth/2,p.top+p.height/2-box.top-chart.clientHeight/2);
-    }
+    if(locate)locatePoint(point(dot.id));
   }
   function resize(next) {
     const fit=Math.min((chart.clientWidth-3)/diagram.width,(chart.clientHeight-3)/diagram.height);
@@ -177,26 +276,69 @@ function drawReader(root,id,model) {
     chart.innerHTML=diagram.svg;
     visible=nodes.filter(dot=>column<0||dot.column===column);
     const previous=active();
-    const selected=visible.includes(previous)&&[...previous.incoming,...previous.outgoing].some(accepts)
-      ?previous:visible.find(dot=>dot.outgoing.some(accepts))??visible[0];
+    const selected=lesson?lesson.focus:
+      visible.includes(previous)&&[...previous.incoming,...previous.outgoing].some(accepts)
+        ?previous:visible.find(dot=>dot.outgoing.some(accepts))??visible[0];
     basis.innerHTML=visible.map(dot=>`<option value="${dot.id}">${label(dot)}</option>`).join('');
-    basis.value=String(selected.id);
+    basis.value=selected?String(selected.id):'';
     const count=visible.reduce((n,dot)=>n+dot.outgoing.filter(accepts).length,0);
     find('count').textContent=visible.length+' basis vectors · '+count+' listed actions · '+diagram.edgeCount+' nonzero coefficients';
     resize();
     detail(true);
   }
+  function showStep(optionsChanged=false){
+    lesson=yonedaLesson(model,step,actionIndex,degree);
+    find('guide').hidden=false;
+    find('toggle').textContent='Explore freely';
+    find('toggle').setAttribute('aria-expanded','true');
+    find('progress').textContent='Step '+step+' of '+stepCount;
+    find('step-prev').disabled=step===1;
+    find('step-next').disabled=step===stepCount;
+    find('title').textContent=lesson.title;
+    // Preserve native select focus when traversing records with the keyboard.
+    if(!optionsChanged)find('options').innerHTML=lesson.controls??'';
+    find('lesson').innerHTML=lesson.html;
+    scope.value='-1';
+    squareSelect.value=String(lesson.action?.k??0);
+    redraw();
+    root.querySelector('.y-reader').scrollTop=0;
+  }
+  function explore(){
+    if(!lesson)return;
+    lesson=null;
+    find('guide').hidden=true;
+    find('toggle').textContent='Resume guide';
+    find('toggle').setAttribute('aria-expanded','false');
+  }
   find('example').value=id;
   find('example').addEventListener('change',e=>{if(names.has(e.target.value))location.assign(link(e.target.value));});
-  for(const el of [scope,squareSelect])el.addEventListener('change',redraw);
-  basis.addEventListener('change',()=>detail(true));
+  find('options').addEventListener('change',e=>{
+    if(e.target.matches('[data-y-action]')){
+      actionIndex=Number(e.target.value);
+      degree=undefined;
+    } else if(e.target.matches('[data-y-degree]'))degree=Number(e.target.value);
+    showStep(true);
+  });
+  for(const el of [scope,squareSelect])el.addEventListener('change',()=>{explore();redraw();});
+  basis.addEventListener('change',()=>{explore();detail(true);});
   root.addEventListener('click',e=>{
-    const dot=e.target.closest('[data-y-point]'),jump=e.target.closest('[data-y-jump]');
-    if(dot||jump){
-      basis.value=dot?dot.dataset.yPoint:jump.dataset.yJump;
-      detail(Boolean(jump));
+    const dot=e.target.closest('[data-y-point]'),jump=e.target.closest('[data-y-jump]'),focus=e.target.closest('[data-y-focus]');
+    if(e.target.closest('[data-y-toggle]')){
+      if(lesson){
+        explore();
+        if(!active())basis.selectedIndex=0;
+        detail(true);
+      } else showStep();
+    } else if(e.target.closest('[data-y-step-prev],[data-y-step-next]')){
+      step+=e.target.closest('[data-y-step-prev]')?-1:1;
+      showStep();
+    } else if(dot||jump||focus){
+      if(!focus)explore();
+      basis.value=dot?.dataset.yPoint??jump?.dataset.yJump??focus.dataset.yFocus;
+      detail(!dot);
       if(jump)basis.focus({preventScroll:true});
     } else if(e.target.closest('[data-y-prev],[data-y-next]')){
+      explore();
       basis.selectedIndex+=e.target.closest('[data-y-prev]')?-1:1;
       detail(true);
     } else if(e.target.closest('.y-zoom button')){
@@ -205,7 +347,7 @@ function drawReader(root,id,model) {
       detail(true);
     } else if(e.target.closest('[data-y-locate]'))detail(true);
   });
-  redraw();
+  showStep();
   if(typeof ResizeObserver==='function')new ResizeObserver(()=>{
     if(mode==='auto'||mode==='fit')resize();
   }).observe(chart);

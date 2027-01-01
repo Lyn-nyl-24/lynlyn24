@@ -86,7 +86,7 @@ export class MainDisplay {
     }
 
     _onKeyDown(e) {
-        if (dialogOpen > 0 || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea,select,[contenteditable]')) {
+        if (dialogOpen > 0 || document.querySelector('#ss-guide[open]') || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea,select,[contenteditable]')) {
             return;
         }
         switch (e.key) {

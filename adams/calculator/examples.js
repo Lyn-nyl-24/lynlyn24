@@ -13,7 +13,7 @@ const profiles=[
     ['tmf-mod-eta',2,20,2,1,'Read the first positive stem in filtration one after adjoining the Sq² action over A(2).'],
     ['tmf-mod-nu',2,20,1,1,'Compare the Sq⁴ two-cell module over A(2) with the Sq² example in stems 1 and 2.'],
     ['tmf-mod-eta-nu',2,20,5,1,'Inspect the γ self-map from the bottom generator of the four-cell A(2) module.'],
-    ['RP_-4_inf',2,24,3,0,'Locate the class in original stem −1. Compare the four lowest filtration-zero generators.',4],
+    ['RP_-4_inf',2,24,3,0,'Locate original stem −1 and compare the four lowest filtration-zero positions after the shift.',4],
     ['tmf_RP',2,24,7,0,'In the A(2) approximation with clear_bottom, find the two occupied filtration-zero stems and undo the shift. This quotient computes Ext for the supplied module.',16],
     ['S_3_P',3,20,3,1,'Over the reduced powers, compare the class at (3, 1) and the missing Bockstein tower with S₃.'],
     ['Calpha_P',3,20,7,1,'Use the P¹ action to compare the two-cell module with the unit over the reduced powers.'],
@@ -42,8 +42,8 @@ const sphere=[
     ['sphere-differentials','Four differentials',4,20,[18,4],'Inspect the source [0, 1] at (18, 4). Compare its E₃ quotient with the d₃ from (15, 2) on the next page.'],
     ['sphere-permanent','Permanent classes',6,20,[8,3],'The unit and the class at (8, 3) are declared permanent. Check the two declarations in Hist.'],
     ['sphere-further','Resolve through stem 36',6,36,[31,1],'Keep the six declarations and extend the calculation from stem 20 to 36. Inspect the newly visible generator at (31, 1).'],
-    ['sphere-products','Four multiplications',10,36,[20,4],'This test introduces conflicting assumptions. Compare the c₀, Ph₁, d₀ and g multiplications in Prod. Use Undo to remove the last product.'],
-    ['sphere-propagation','Full sphere history',12,36,[17,4],'The two final rules propagate the e₀ and f₀ differentials. This upstream test can produce conflicting assumptions. Inspect Hist and undo the last two rules to compare.'],
+    ['sphere-products','Four multiplications',10,36,[20,4],'Why do the d₀ and g products require two earlier boundaries? Compare (28, 9) and (34, 9) on E₂ and E₃.'],
+    ['sphere-propagation','Full sphere history',12,36,[17,4],'Check both earlier boundaries, then propagate the e₀ and f₀ differentials by the Leibniz rule.'],
 ].map(([id,title,count,degree,focus,prompt])=>({
     id,title,count,degree,focus,prompt,module:'S_2',prime:2,source:tests+'test_s_2.py',
 }));
@@ -66,6 +66,12 @@ export function exampleHistory(item,resource) {
         const rows=parseHistory(resource).slice(0,2+item.count);
         if(rows.length!==2+item.count) throw Error('Incomplete sphere record.');
         rows[1].action.Resolve.max_degree=item.degree;
+        // The GUI fixture omits two earlier boundaries. Without them,
+        // multiplying d₃(h₀h₄) by d₀ and g would send zero to a nonzero
+        // E₃ class. Supplement only these guided replays, never a user file.
+        if(item.count>=10) rows.splice(8,0,...[29,35].map(x=>main({
+            AddDifferential:{r:2,b:b(x,7),source:[1],target:[1]},
+        })));
         return rows.map(row=>JSON.stringify(row)).join('\n');
     }
     const algebra_name=item.algebra??'milnor';
