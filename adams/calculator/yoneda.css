@@ -41,6 +41,42 @@
 #ss-yoneda .y-dots circle:not(.y-hit) {fill:var(--ink);stroke:var(--paper);stroke-width:1.2}
 #ss-yoneda .y-dots :is(.y-adjacent,g:hover) circle:not(.y-hit) {fill:var(--paper);stroke:var(--accent);stroke-width:2}
 #ss-yoneda .y-dots g.y-active circle:not(.y-hit) {fill:var(--accent);stroke:var(--paper);stroke-width:1.5;r:6px}
+#ss-yoneda [data-y-proof-work] {min-width:0;overflow:auto;max-height:var(--y-height);padding:1rem 1.25rem 1.35rem 0;font-size:.94rem;container-type:inline-size}
+#ss-yoneda [data-y-proof-work] h3 {font-size:1.22rem;margin:0}
+#ss-yoneda [data-y-proof-work] details {padding:.48rem 0;border-top:1px solid var(--soft-line)}
+#ss-yoneda [data-y-proof-work] summary {color:var(--accent)}
+#ss-yoneda [data-y-proof-work] p {max-width:70ch}
+#ss-yoneda .y-chain {display:flex;align-items:center;gap:.6em;margin:.8rem 0;justify-content:center;font-size:1.05rem}
+#ss-yoneda .y-chain span,#ss-yoneda [data-y-equal],#ss-yoneda [data-y-commuted],#ss-yoneda [data-y-ext] b {color:var(--accent)}
+#ss-yoneda .y-chain span {position:relative;top:-.4rem;font-size:.88rem;text-align:center}
+#ss-yoneda .y-chain span::after {content:"⟶";display:block;line-height:.5;font-size:1.4rem}
+#ss-yoneda [data-y-differences] button {color:var(--accent)}
+#ss-yoneda [data-y-differences] td {white-space:normal}
+#ss-yoneda .y-matrices {display:flex;flex-wrap:wrap;gap:.3rem .75rem;align-items:center;justify-content:center;padding:.7rem 0}
+#ss-yoneda .y-block {display:grid;gap:.35rem;justify-items:center;font-size:.84rem}
+#ss-yoneda .y-block small {color:var(--muted);white-space:nowrap;font-size:.8rem}
+#ss-yoneda .y-matrix {display:grid;white-space:pre;font:1rem/1.4 ui-monospace,monospace;padding:.18rem .6rem;border-inline:1.5px solid;border-radius:.2rem}
+#ss-yoneda .y-zero {font-size:1.1rem}
+#ss-yoneda .y-state {border-left:2px solid var(--soft-line);padding-left:.75rem;margin-block:.7rem}
+#ss-yoneda .y-table {overflow:auto;margin:.6rem 0;max-width:100%}
+#ss-yoneda .y-table table {border-collapse:collapse;width:100%;font-size:.86rem}
+#ss-yoneda .y-table :is(th,td) {border-block-end:1px solid var(--soft-line);padding:.38rem .4rem;text-align:center;white-space:nowrap}
+#ss-yoneda .y-table th {font-weight:500}
+#ss-yoneda .y-table thead {color:var(--muted)}
+#ss-yoneda .y-table :is(thead,tbody) tr>:first-child {text-align:left}
+#ss-yoneda [data-y-audit] td {padding:.12rem 0}
+#ss-yoneda [data-y-audit] button {padding:.12rem .35rem;border:0;color:var(--accent);min-height:1.8rem;width:100%}
+#ss-yoneda [data-y-audit] button:hover {background:var(--tint);text-decoration:underline}
+#ss-yoneda [data-y-proof] {color:var(--accent)}
+@container (max-width: 47rem) {
+  #ss-yoneda [data-y-audit] thead {display:none}
+  #ss-yoneda [data-y-audit] :is(table,tbody),#ss-yoneda table[data-y-audit] {display:block}
+  #ss-yoneda [data-y-audit] tr {display:grid;grid-template-columns:repeat(auto-fit,minmax(3.35rem,1fr));padding:.4rem 0;border-bottom:1px solid var(--soft-line)}
+  #ss-yoneda [data-y-audit] th {grid-column:1/-1;padding:0;font-weight:600}
+  #ss-yoneda [data-y-audit] th::before {content:"Degree "}
+  #ss-yoneda [data-y-audit] :is(th,td) {border:0}
+  #ss-yoneda [data-term]::before {display:block;content:attr(data-term);color:var(--muted);font-size:.8rem}
+}
 @media(max-width:760px) {
   #ss-yoneda .y-work {grid-template-columns:minmax(0,1fr);--y-height:clamp(17rem,42svh,30rem)}
   #ss-yoneda .y-reader {max-height:none;overflow:visible;border-left:0;border-top:1px solid var(--soft-line);padding:.55rem 0}
@@ -52,4 +88,14 @@
   #ss-yoneda :is(button,select) {min-height:2.5rem}
   #ss-yoneda [data-y-jump] {min-height:2rem}
   #ss-yoneda .y-guide :is([data-y-toggle],[data-y-focus]) {min-height:2rem}
+  #ss-yoneda.y-proof-mode .y-reader {grid-row:1;border:0;border-bottom:1px solid var(--line)}
+  #ss-yoneda.y-proof-mode .y-guide {border:0;margin:0}
+  #ss-yoneda.y-proof-mode [data-y-options]:has([data-y-at]) {display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+  #ss-yoneda.y-proof-mode [data-y-options] label {min-width:0}
+  #ss-yoneda [data-y-proof-work] {max-height:none;padding:1rem 0}
+  #ss-yoneda .y-chain {font-size:.9rem;gap:.3rem}
+  #ss-yoneda .y-matrices {gap:.3rem}
+  #ss-yoneda .y-block small {display:block}
+  #ss-yoneda .y-matrix {font-size:.88rem;padding:.12rem .35rem}
+  #ss-yoneda .y-table :is(th,td) {padding:.35rem .25rem}
 }

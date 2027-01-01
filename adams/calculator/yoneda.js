@@ -1,4 +1,8 @@
 // Local data from SpectralSequences/sseq. See NOTICE.txt and ../upstream/LICENSE-MIT.txt.
+import {solveYoneda} from './yoneda-exact.js';
+import {lifts} from './yoneda-lifts.js';
+import {proofLesson} from './yoneda-proof.js';
+
 const upstream='https://github.com/SpectralSequences/sseq/blob/abac919264bd5e55aaefe1345636570cc28147ab/';
 const viewer=upstream+'web_ext/sseq_gui/yoneda-viewer/';
 const names=new Map([
@@ -14,13 +18,13 @@ const label=dot=>'M'+dot.column+' · degree '+dot.degree+' · basis '+dot.index;
 
 export function yonedaMenu() {
   return '<section data-yoneda-menu><h2>Yoneda representatives</h2>'+
-    '<p>Explore the modules and Steenrod squares of 19 examples. Numbers in parentheses distinguish representatives. The final file is supplementary.</p><div>'+
+    '<p>Compute the maps and verify exactness degree by degree in 20 examples. Numbers distinguish representatives. The last example starts with C(2).</p><div>'+
     [...names].map(([id,name])=>'<a href="'+link(id)+'">'+name+'</a>').join('')+'</div></section>';
 }
 
 // Keep each output vector intact. A sum of basis elements is one operation
 // with several visible arcs, even where those arcs share a source and target degree.
-export function yonedaModel(data) {
+export function yonedaModel(data,id) {
   const check=ok=>{if(!ok)throw Error('Invalid Yoneda record.');};
   check(Array.isArray(data)&&data.length>=3);
   const nodes=[],actions=[],squares=new Set();
@@ -51,22 +55,18 @@ export function yonedaModel(data) {
       squares.add(k);
     }
   }
-  // Necessary dimension check for an exact sequence in each internal degree.
-  // The data do not contain the maps needed to prove exactness.
-  const t=columns.at(-1).max;
+  const t=columns.at(-1).max,s=columns.length-2;
   check(columns.at(-1).size===1&&columns.every(c=>c.max<=t));
-  const ranks=Array.from({length:t+1},(_,degree)=>{
-    const dimensions=columns.map(c=>c.rows[degree]?.length??0);
-    // r_i is the putative outgoing rank at M_i. The two outer ranks are zero.
-    const r=[0];
-    for(const dim of dimensions){
-      r.push(dim-r.at(-1));
-      check(r.at(-1)>=0);
-    }
-    check(r.at(-1)===0);
-    return {degree,dimensions,r};
-  });
-  return {columns,nodes,actions,ranks,squares:[...squares].sort((a,b)=>a-b),t,s:columns.length-2};
+  let exact;
+  try { exact=solveYoneda(data); }
+  catch(error){throw Error('Invalid Yoneda record. '+error.message);}
+  const ranks=Array.from({length:t+1},(_,degree)=>({
+    degree,dimensions:columns.map(c=>c.rows[degree]?.length??0),
+    r:exact.ranks.map(row=>row[degree]),
+  }));
+  const lift=id?lifts.results[id]:null;
+  if(id)check(lift?.s===s&&lift.t===t&&lift.families.length===exact.families.length);
+  return {columns,nodes,actions,ranks,squares:[...squares].sort((a,b)=>a-b),t,s,records:data,exact,lift};
 }
 
 const margin=34, pitch=120, step=25;
@@ -106,7 +106,7 @@ export function yonedaDiagram(model,column=-1,k=0) {
   return {svg,width,height,edgeCount:edges.length};
 }
 
-const stepCount=6;
+const stepCount=8;
 const vector=values=>'['+values.join(', ')+']';
 const basisName=d=>`e<sub>${d.degree},${d.index}</sub>`;
 const focusButton=(dot,title)=>`<button type="button" data-y-focus="${dot.id}">${title}</button>`;
@@ -119,7 +119,8 @@ function teachingAction(actions){
   return actions.reduce((best,a,i)=>score(a)>score(actions[best])?i:best,0);
 }
 
-export function yonedaLesson(model,step,actionIndex=teachingAction(model.actions),degree){
+export function yonedaLesson(model,step,actionIndex=teachingAction(model.actions),degree,settings={}){
+  if(step>=5)return proofLesson(model,step,{...settings,degree});
   const {nodes,columns,actions,s,t,ranks}=model;
   const first=nodes[0],last=nodes.at(-1);
   const initial=columns[0].size===1?'M0 is the field F₂ in degree 0.':
@@ -150,37 +151,24 @@ export function yonedaLesson(model,step,actionIndex=teachingAction(model.actions
         <p>${multi} of ${actions.length} listed actions have multiple terms.</p>`,
     };
   }
-  if(step===4||step===5){
+  if(step===4){
     degree??=target.degree;
     const {dimensions,r}=ranks[degree];
     const total=dimensions.reduce((n,m)=>n+m,0);
     const focus=degree===target.degree?target:nodes.find(d=>d.degree===degree);
     const controls=`<label>Internal degree <select data-y-degree>${ranks.map(({degree:d})=>indexOption(d,d,degree)).join('')}</select></label>`;
-    if(step===4)return {
+    const rows=dimensions.map((n,i)=>`<tr><th scope="row">M${i}</th><td>${n}</td><td>${r[i]}</td><td>${n} − ${r[i]} = ${r[i+1]}</td></tr>`).join('');
+    return {
       title:'Derive the required ranks',degree,focus,controls,
       html:`<p>At degree ${degree}, count dots from M0 to M${last.column}. The dimensions are ${vector(dimensions)}.</p>
         <p>Suppose the arrows go from M<sub>i</sub> to M<sub>i−1</sub>. Write <i>r</i><sub>i</sub> for the outgoing rank, with <i>r</i><sub>0</sub> = 0. Exactness would identify the kernel with the incoming image.</p>
         <p>Rank–nullity then gives</p>
         <p><i>r</i><sub>i+1</sub> = dim M<sub>i</sub> − <i>r</i><sub>i</sub>.</p>
-        <p>${total?'Apply this once per column, in order.':'This row is empty. All ranks must be zero.'}</p>`,
-    };
-    const rows=dimensions.map((n,i)=>`<tr><th scope="row">M${i}</th><td>${n}</td><td>${r[i]}</td><td>${n} − ${r[i]} = ${r[i+1]}</td></tr>`).join('');
-    return {
-      title:'Check the dimensions',degree,focus,controls,
-      html:`<p>At degree ${degree}, each incoming rank becomes the next outgoing rank. The last must be 0.</p>
-        <p>All ${ranks.length} degrees from 0 to ${t} pass. Every required rank is nonnegative and the final rank is 0. These are necessary conditions.</p>
+        <p>${total?'Apply this once per column, in order.':'This row is empty. All ranks must be zero.'} These numbers are necessary. We still have to find the maps.</p>
         <table data-y-ranks><caption>Required ranks · degree ${degree}</caption><thead><tr><th scope="col">Module</th><th scope="col">Dim</th><th scope="col">Out</th><th scope="col">In</th></tr></thead><tbody>${rows}</tbody></table>`,
     };
   }
-  if(step!==stepCount)throw Error('Invalid Yoneda step.');
-  return {
-    title:'Separate actions from maps',focus:last,
-    html:`<p>A Yoneda extension would require an exact sequence of graded modules</p>
-      <p>0 → M${last.column} → M${s} → … → M1 → M0 → 0.</p>
-      <p>The file gives squares within each module. It omits these maps between modules. Their kernels and compatibility with squares cannot be checked here.</p>
-      <p>The data alone cannot verify exactness, the named Ext class or an Adams differential.${columns[0].size===1?'':' In particular the two-dimensional M0 rules out reading v₁ as a sphere-to-sphere extension.'}</p>
-      <p><a href="https://stacks.math.columbia.edu/tag/06XP" rel="noreferrer">Stacks, Definition 13.27.4 and Lemma 13.27.5</a></p>`,
-  };
+  throw Error('Invalid Yoneda step.');
 }
 
 function drawReader(root,id,model) {
@@ -192,8 +180,13 @@ function drawReader(root,id,model) {
     <label>Example <select data-y-example>${options}</select></label></header>
     <p>${nonSphere?'Supplementary file. The initial module has basis degrees 0 and 1 joined by Sq¹. Its filename alone does not identify a sphere class.':
     'The end modules are one-dimensional in degrees 0 and '+t+'.'} Extension length <i>s</i> = ${s}, internal degree <i>t</i> = ${t}, stem <i>t − s</i> = ${t-s}.</p>
-    <p class="y-help">Read degree upwards. Each column is a graded module over the mod-2 Steenrod algebra. Dots are basis vectors. Lines within a column show Steenrod squares. Pick a dot or choose a basis vector below.</p>
     <div class="y-controls">
+      <button data-y-proof>Check exactness</button><button data-y-all-degrees>All degrees</button>
+      <label>Map system <select data-y-family>${model.exact.families.map((_,i)=>indexOption(i,(i+1)+' of '+model.exact.families.length,0)).join('')}</select></label>
+      <button data-y-export>Download matrices</button>
+    </div>
+    <p class="y-help" data-y-intro>Degree increases upwards. Each column is a graded module. Curves show Steenrod operations within a column. The extension maps run towards M0. Choose Check exactness for their matrices.</p>
+    <div class="y-controls" data-y-filters>
       <label>Module <select data-y-module><option value="-1">All ${columns.length}</option>
         ${columns.map(c=>`<option value="${c.column}">M${c.column} · dim ${c.size}</option>`).join('')}</select></label>
       <label>Operation <select data-y-square><option value="0">All squares</option>
@@ -202,6 +195,7 @@ function drawReader(root,id,model) {
     </div>
     <div class="y-work">
       <div data-y-chart tabindex="0" role="region" aria-label="Module diagram. Scroll with arrow keys. All values are also available in the basis reader."></div>
+      <section data-y-proof-work hidden aria-label="Matrix calculation"></section>
       <section class="y-reader" aria-label="Guide and basis reader">
         <div class="y-guide">
           <div class="y-guide-head"><strong data-y-progress></strong><button type="button" data-y-toggle aria-expanded="true">Explore freely</button></div>
@@ -212,21 +206,42 @@ function drawReader(root,id,model) {
             <div data-y-lesson aria-live="polite"></div>
           </div>
         </div>
-        <label>Basis vector <select data-y-basis></select></label>
+        <div data-y-vector-reader><label>Basis vector <select data-y-basis></select></label>
         <div class="y-buttons"><button type="button" data-y-prev>Previous</button><button type="button" data-y-next>Next</button><button type="button" data-y-locate>Locate</button></div>
-        <div data-y-detail aria-live="polite"></div>
+        <div data-y-detail aria-live="polite"></div></div>
       </section>
     </div>
     <p data-y-count role="status"></p>
     <details class="y-notes"><summary>How to read the data</summary>
-      <p>Columns follow file order with indices starting at zero. In the extension convention, maps between modules would run towards M0. Only the modules and their actions are recorded here. The files omit the maps between modules, so the diagram cannot establish exactness or identify an Adams differential.</p>
-      <p>Basis indices restart at zero in each degree. Sq<sup>k</sup> takes degree <i>d</i> to <i>d + k</i>. An output vector lists coefficients in the target basis over the field with two elements. Several nonzero entries in one vector describe a sum. The viewer draws one line per nonzero entry. A missing operation means no action was listed under that filter.</p>
+      <p>The <a href="https://github.com/SpectralSequences/sseq/commit/3c5a98e5b06d8c1864bb1299b2969bde8e409b49">original exporter</a> stores modules. Each extension map Dᵢ goes from Mᵢ to Mᵢ₋₁ and preserves degree. The calculator reconstructs all compatible exact sequences in these bases. Multiple solutions need not be distinct Ext classes. The export includes every solution, matrix, rank, and comparison lift.</p>
+      <p>Basis indices restart at 0 in each degree. Sq<sup>k</sup> raises degree by k. Each 1 in a vector contributes a basis term. In the sparse generator data an omitted action is zero. Other squares follow by the Adem relations. In Sq<sup>a</sup>Sq<sup>b</sup>, apply Sq<sup>b</sup> first. For a non-power n = a + b with b the largest power of two below n, the coefficient of Sq<sup>n</sup> in that relation is odd, so solve for it recursively.</p>
+      <p>See <a href="https://pi.math.cornell.edu/~hatcher/AT/AT.pdf#page=505">Hatcher §4.L, Proposition 4L.8</a>, <a href="${upstream}ext/crates/algebra/src/module/finite_dimensional_module.rs#L651-L678">sparse generator output</a>, <a href="yoneda-exact.js">matrix solver</a> and <a href="yoneda-adem.js">Adem checks</a>.</p>
       <p>Example names follow the upstream files. Parenthesized numbers distinguish alternative representatives. The supplementary v₁ file comes from the same directory and is outside the original menu.</p>
     </details>
     <p class="y-references"><a href="${viewer}${id}.json" rel="noreferrer">Original ${id}.json</a> · <a href="${viewer}index.js#L113-L133" rel="noreferrer">Source vectors</a> · <a href="${upstream}ext/src/yoneda.rs#L116-L170" rel="noreferrer">Yoneda construction and lift check</a> · <a href="https://stacks.math.columbia.edu/tag/06XP" rel="noreferrer">Yoneda extensions (§13.27)</a> · <a href="?examples=1#ss-representatives">Choose an example</a></p>`;
   const chart=find('chart'),basis=find('basis'),scope=find('module'),squareSelect=find('square');
   let diagram,visible,zoom=1,mode='auto';
-  let step=1,actionIndex=teachingAction(model.actions),degree,lesson;
+  const work=find('proof-work'),url=new URL(location.href);
+  const param=(key,min,max,fallback)=>{
+    const value=url.searchParams.get(key);
+    return value!==null&&/^\d+$/.test(value)&&Number(value)>=min&&Number(value)<=max?Number(value):fallback;
+  };
+  let step=param('step',1,stepCount,1),actionIndex=param('action',0,model.actions.length-1,teachingAction(model.actions));
+  let degree=param('degree',0,t),column=param('at',0,s+1),lesson;
+  let family=param('system',1,model.exact.families.length,1)-1;
+  let squareIndex=param('square',0,model.exact.checks[family].squares.length-1);
+  find('family').value=String(family);
+  find('family').disabled=model.exact.families.length===1;
+  const updateUrl=()=>{
+    const params={step:step===1?null:step,system:family?family+1:null,
+      degree:step===6||step===4?lesson.degree:null,at:lesson.column,
+      square:step===5?squareIndex:null,action:step===2||step===3?actionIndex:null};
+    for(const [key,value] of Object.entries(params)) {
+      if(value==null)url.searchParams.delete(key);
+      else url.searchParams.set(key,String(value));
+    }
+    if(url.href!==location.href)history.replaceState(history.state,'',url);
+  };
   const active=()=>basis.selectedIndex<0?undefined:nodes[Number(basis.value)];
   const accepts=a=>!Number(squareSelect.value)||a.k===Number(squareSelect.value);
   function locatePoint(el){
@@ -260,6 +275,7 @@ function drawReader(root,id,model) {
     if(locate)locatePoint(point(dot.id));
   }
   function resize(next) {
+    if(!diagram||chart.hidden)return;
     const fit=Math.min((chart.clientWidth-3)/diagram.width,(chart.clientHeight-3)/diagram.height);
     if(fit<=0)return;
     zoom=next??(mode==='fit'?fit:mode==='auto'?Math.max(.76,Math.min(fit,1.45)):1);
@@ -286,8 +302,15 @@ function drawReader(root,id,model) {
     resize();
     detail(true);
   }
+  function switchWork(active){
+    work.hidden=!active;
+    for(const el of [chart,find('filters'),find('intro'),find('vector-reader')])el.hidden=active;
+    root.classList.toggle('y-proof-mode',active);
+    find('proof').textContent=active?'Module diagram':'Check exactness';
+  }
   function showStep(optionsChanged=false){
-    lesson=yonedaLesson(model,step,actionIndex,degree);
+    lesson=yonedaLesson(model,step,actionIndex,degree,{family,column,squareIndex});
+    switchWork(Boolean(lesson.work));
     find('guide').hidden=false;
     find('toggle').textContent='Explore freely';
     find('toggle').setAttribute('aria-expanded','true');
@@ -297,33 +320,77 @@ function drawReader(root,id,model) {
     find('title').textContent=lesson.title;
     // Preserve native select focus when traversing records with the keyboard.
     if(!optionsChanged)find('options').innerHTML=lesson.controls??'';
-    find('lesson').innerHTML=lesson.html;
+    find('lesson').innerHTML=lesson.work&&matchMedia('(max-width:760px)').matches?
+      '<details><summary>How this step works</summary>'+lesson.html+'</details>':lesson.html;
     scope.value='-1';
     squareSelect.value=String(lesson.action?.k??0);
-    redraw();
-    root.querySelector('.y-reader').scrollTop=0;
+    if(lesson.work) {
+      work.innerHTML=lesson.work;
+      work.scrollTop=0;
+      find('count').textContent='Map system '+(family+1)+' of '+model.exact.families.length+
+        ' · '+(t+1)+' degrees · '+(s+1)+' maps · all terms exact';
+    } else redraw();
+    if(!optionsChanged)root.querySelector('.y-reader').scrollTop=0;
+    updateUrl();
   }
   function explore(){
     if(!lesson)return;
+    const fromWork=!!lesson.work;
     lesson=null;
+    switchWork(false);
+    if(fromWork)redraw();
     find('guide').hidden=true;
     find('toggle').textContent='Resume guide';
     find('toggle').setAttribute('aria-expanded','false');
   }
   find('example').value=id;
+  find('family').onchange=e=>{
+    family=Number(e.target.value);
+    if(step<5)step=6;
+    showStep();
+  };
+  find('export').onclick=()=>{
+    const {families,checks,adem,tuples}=model.exact;
+    const report={id,field:2,stem:t-s,s,t,selected:family+1,
+      conventions:'systems are numbered from 1. maps[i][d] carries row vectors in Mi degree d to M(i-1) degree d. maps[0] is null. Each row is one basis image. Dimensions follow modules[i].graded_dimension with zeros outside support. A lift row records [stem, filtration, generator index, image bit mask] with basis 0 in the low bit.',
+      source:viewer+id+'.json',modules:model.records,adem,wasmSha256:lifts.wasmSha256,
+      systems:families.map((maps,i)=>({maps,rankChoices:tuples[i],levels:checks[i].levels,
+        commutationChecks:checks[i].squares.length,ademLift:model.lift.families[i]}))};
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+    a.download=id+'-yoneda.json';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
   find('example').addEventListener('change',e=>{if(names.has(e.target.value))location.assign(link(e.target.value));});
   find('options').addEventListener('change',e=>{
     if(e.target.matches('[data-y-action]')){
       actionIndex=Number(e.target.value);
-      degree=undefined;
-    } else if(e.target.matches('[data-y-degree]'))degree=Number(e.target.value);
+      degree=column=undefined;
+    } else if(e.target.matches('[data-y-degree]')){
+      degree=Number(e.target.value);
+      column=step===6?Number(find('at').value):undefined;
+    } else if(e.target.matches('[data-y-at]')){
+      column=Number(e.target.value);
+      degree=Number(find('degree').value);
+    } else if(e.target.matches('[data-y-commute]'))squareIndex=Number(e.target.value);
     showStep(true);
   });
   for(const el of [scope,squareSelect])el.addEventListener('change',()=>{explore();redraw();});
   basis.addEventListener('change',()=>{explore();detail(true);});
   root.addEventListener('click',e=>{
     const dot=e.target.closest('[data-y-point]'),jump=e.target.closest('[data-y-jump]'),focus=e.target.closest('[data-y-focus]');
-    if(e.target.closest('[data-y-toggle]')){
+    const cell=e.target.closest('[data-y-cell]');
+    if(cell) {
+      [degree,column]=cell.dataset.yCell.split(',').map(Number);
+      step=6;
+      showStep();
+      find('degree').focus({preventScroll:true});
+      if(matchMedia('(max-width:760px)').matches)work.scrollIntoView({block:'start'});
+    } else if(e.target.closest('[data-y-proof],[data-y-all-degrees]')){
+      step=e.target.closest('[data-y-all-degrees]')?7:work.hidden?6:1;
+      showStep();
+    } else if(e.target.closest('[data-y-toggle]')){
       if(lesson){
         explore();
         if(!active())basis.selectedIndex=0;
@@ -363,8 +430,17 @@ export async function mountYoneda(root,id) {
     const response=await fetch(new URL('./yoneda.json',import.meta.url));
     if(!response.ok)throw Error('Unavailable local data');
     const data=await response.json();
-    drawReader(root,id,yonedaModel(data[id]));
-  } catch {
-    root.innerHTML='<p role="alert">Could not read the local representative. <a href="'+link(id)+'">Retry</a> · <a href="?examples=1#ss-representatives">Choose an example</a></p>';
+    const model=yonedaModel(data[id],id);
+    // Do not pair a cached comparison lift with another enumeration.
+    if(globalThis.crypto?.subtle)await Promise.all(model.exact.families.map(async (maps,j)=>{
+      const bytes=new TextEncoder().encode(JSON.stringify(maps));
+      const digest=await crypto.subtle.digest('SHA-256',bytes);
+      const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+      if(hash!==model.lift.families[j].mapSha256)throw Error('Comparison lift does not match the map system.');
+    }));
+    drawReader(root,id,model);
+  } catch(error) {
+    root.innerHTML='<p role="alert"></p><a href="'+link(id)+'">Retry</a> · <a href="?examples=1#ss-representatives">Choose an example</a>';
+    root.querySelector('p').textContent='Could not verify this representative. '+error.message;
   }
 }
