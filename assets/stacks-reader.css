@@ -28,6 +28,8 @@
 .stacks-reading-status { flex-basis: 100%; margin: 0; font: .88rem var(--sans); }
 .stacks-reading-status:empty { position: absolute; }
 .stacks-reading .note-body { margin-block-start: 2rem; }
+.stacks-reading [data-entry][aria-busy=true],
+.stacks-reading [data-entry][hidden][aria-busy=true] + .sg { visibility: hidden; }
 .stacks-reading-trail { color: var(--muted); font: .82rem/1.5 var(--sans); }
 .stacks-reading-trail a { color: inherit; }
 .stacks-reading .note-body h2 { margin-block: .4rem; overflow-wrap: anywhere; }
@@ -67,6 +69,9 @@
   --sg-ink: var(--ink);
   --sg-paper: var(--paper);
   --sg-height: clamp(28rem, 61vh, 42rem);
+  margin-block-start: 2.5rem;
+  border-block-start: 1px solid var(--line);
+  scroll-margin-block-start: 4rem;
   font: .85rem/1.45 var(--sans);
 }
 :root[data-theme=dark] .sg {
@@ -92,7 +97,7 @@
   display: flex; align-items: center; flex-wrap: wrap; gap: .55rem 1rem;
 }
 .sg-header { margin-block: 1.1rem .85rem; }
-.sg-header h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.025em; }
+.sg-header h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.025em; scroll-margin-block-start: 5.5rem; }
 .sg-modes { gap: 0; }
 .sg-modes button { min-width: 4.7rem; }
 .sg-header [data-toggle] { color: var(--muted); border: 0; padding-inline: 0; text-decoration: underline; text-underline-offset: .22em; }

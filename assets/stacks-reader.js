@@ -240,7 +240,7 @@ function attachGraph(panel, controls) {
     for (const control of inputs) control.disabled = true;
     try {
       const [{mountGraph},data] = await Promise.all([
-        import('./stacks-graph-e8655cbf32abeef3.js'),
+        import('./stacks-graph-394a48f021db63c4.js'),
         readText(panel.dataset.graph,panel.dataset.graphHash),
       ]);
       select = mountGraph(panel,data,controls);
@@ -283,7 +283,12 @@ function enableReader(reader) {
   const switcher = reader.querySelector('[data-switch-edition]');
   const edition = reader.querySelector('[data-edition]');
   let current, sequence = 0, global = false;
-  const focusGraph = attachGraph(reader.querySelector('[data-graph]'),{
+  const graph = reader.querySelector('[data-graph]');
+  const jump = reader.querySelector('[data-graph-jump]');
+  jump?.addEventListener('click',() => {
+    if (graph.querySelector('#sg-body').hidden) graph.querySelector('[data-toggle]').click();
+  });
+  const focusGraph = attachGraph(graph,{
     navigate:tag => openEntry('graph',tag),
     url:currentUrl,
     changeView:value => {
@@ -350,13 +355,19 @@ function enableReader(reader) {
       if (url.search === location.search) return;
       try {
         if (navigates) history.pushState(null, '', url);
-        else history.replaceState(history.state, '', url);
+        else {
+          url.hash = location.hash;
+          history.replaceState(history.state, '', url);
+        }
       } catch {
         status.append(' The address could not be updated.');
       }
     }
     const switching = mode === 'api' || mode === 'source';
-    if (!switching) section.hidden = true;
+    // Keep the previous space while browsing nodes so a slow chapter load
+    // cannot pull the graph up to the top of the page.
+    if (!switching) section.setAttribute('aria-busy','true');
+    if (mode === 'initial') section.hidden = true;
     if (tag && !switching) focusGraph(tag,global,false,false);
     status.textContent = 'Loading entry…';
     const wanted = () => request === sequence;
@@ -395,6 +406,7 @@ function enableReader(reader) {
         const historical = live && !live.active.has(tag) && (files.has(tag) || live.historical.has(tag));
         if (!available.has(tag) && !historical) {
           if (!switching) {
+            section.hidden = true;
             current = tag;
             document.title = (tagPattern.test(tag) ? 'Tag ' + tag + ' — ' : '') + 'Stacks Project — Lynlyn24';
           }
@@ -414,13 +426,18 @@ function enableReader(reader) {
             (failed || !live ? ' · Updated API edition unavailable' : ''));
         if (mode !== 'api') description += ' · Repository edition unavailable';
       }
+      const graphTop = mode === 'graph' ? graph.getBoundingClientRect().top : null;
       display(entry,available);
       reader.querySelector('[data-passage-edition]').textContent = description;
       edition.textContent = headline;
+      section.removeAttribute('aria-busy');
       section.hidden = false;
       status.textContent = '';
       address();
       focusGraph(tag,global,true,false);
+      if (graphTop !== null && graphTop < innerHeight) {
+        window.scrollBy(0,graph.getBoundingClientRect().top - graphTop);
+      }
       if (mode === 'random') heading.focus({preventScroll:true});
       if (mode === 'link') heading.focus();
     } catch {
@@ -429,6 +446,14 @@ function enableReader(reader) {
       officialLink(tag);
       if (!switching) section.hidden = true;
       address();
+    } finally {
+      if (wanted()) {
+        if (section.hidden) section.removeAttribute('aria-busy');
+        if (jump) jump.hidden = false;
+        if ((mode === 'initial' || mode === 'history') && location.hash === '#sg-heading') {
+          graph?.querySelector('#sg-heading').scrollIntoView();
+        }
+      }
     }
   }
   button.hidden = false;
