@@ -77,13 +77,26 @@ function share(load) {
 async function unpack(response) {
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes[0] !== 31 || bytes[1] !== 139) return bytes;
+  if (typeof DecompressionStream !== 'function') return (await import('./formal-inflate-8cc1f687e0159e97.js')).gunzipSync(bytes);
   return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 
-async function verified(raw, tag, expected) {
+async function verifyBytes(raw, expected) {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', raw));
   const hex = Array.from(digest, byte => byte.toString(16).padStart(2,'0')).join('');
   if (hex !== expected) throw new Error('Entry checksum mismatch');
+}
+
+async function readText(url,expected) {
+  const response = await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(15000)});
+  if (!response.ok) throw new Error('Missing source bundle');
+  const bytes = await unpack(response);
+  await verifyBytes(bytes,expected);
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+async function verified(raw, tag, expected) {
+  await verifyBytes(raw,expected);
   const entry = validatePassage(JSON.parse(new TextDecoder().decode(raw)), tag);
   if (!dayPattern.test(entry.checked)) throw new Error('Invalid check date');
   return entry;
@@ -186,10 +199,14 @@ export function createReaderStore(indexUrl, pageUrl, {
     if (!files.has(tag)) throw new Error('Missing tag');
     return (await group(files.get(tag))).get(tag);
   }
-  return { catalogue, passage };
+  async function archived(tag) {
+    const file = (await archive()).files.get(tag);
+    if (file) return (await group(file)).get(tag);
+  }
+  return { catalogue, passage, archived };
 }
 
-function draw(tags, previous) {
+export function draw(tags, previous) {
   // Choose uniformly from every other entry without retrying a repeated draw.
   if (tags.length === 1) return tags[0];
   const skip = tags.indexOf(previous);
@@ -201,20 +218,83 @@ function draw(tags, previous) {
   return tags[skip >= 0 && i >= skip ? i + 1 : i];
 }
 
+// The optional graph and the edition feed may finish in either order.
+// Always project the most recently selected tag, including browser history.
+function attachGraph(panel, controls) {
+  if (!panel) return () => {};
+  const status = panel.querySelector('[data-progress]');
+  const toggle = panel.querySelector('[data-toggle]');
+  const body = panel.querySelector('#sg-body');
+  const header = panel.querySelector('.sg-header');
+  let select, selection;
+  panel.hidden = false;
+  toggle.addEventListener('click',() => {
+    body.hidden = !body.hidden;
+    toggle.textContent = body.hidden ? 'Show graph' : 'Hide graph';
+    toggle.setAttribute('aria-expanded',String(!body.hidden));
+    header.classList.toggle('sg-closed',body.hidden);
+  });
+  const inputs = header.querySelectorAll('[data-view],input');
+  async function load() {
+    status.textContent = 'Loading references…';
+    for (const control of inputs) control.disabled = true;
+    try {
+      const [{mountGraph},data] = await Promise.all([
+        import('./stacks-graph-e8655cbf32abeef3.js'),
+        readText(panel.dataset.graph,panel.dataset.graphHash),
+      ]);
+      select = mountGraph(panel,data,controls);
+      for (const control of inputs) control.disabled = false;
+      if (selection) select(...selection);
+    } catch {
+      status.hidden = false;
+      status.textContent = 'The reference graph could not load. ';
+      const retry = document.createElement('button');
+      retry.textContent = 'Retry';
+      retry.addEventListener('click',load,{once:true});
+      status.append(retry);
+    }
+  }
+  load();
+  return (...args) => {
+    selection = args;
+    select?.(...selection);
+  };
+}
+
 function enableReader(reader) {
   const button = reader.querySelector('[data-random]');
-  const status = reader.querySelector('[role=status]');
+  const status = reader.querySelector('.stacks-reading-status');
+  const section = reader.querySelector('[data-entry]');
+  const obsolete = new Set(unpackTags(reader.dataset.obsolete ?? ''));
   const heading = reader.querySelector('#entry-heading');
   const content = reader.querySelector('[data-passage]');
   const indexUrl = new URL(reader.dataset.index, document.baseURI);
-  const currentUrl = tag => {
+  const currentUrl = (tag,global = false) => {
     const url = new URL(location.href);
     url.searchParams.set('tag', tag);
+    if (global) url.searchParams.set('view','global');
+    else url.searchParams.delete('view');
     url.hash = '';
     return url;
   };
   const store = createReaderStore(indexUrl, location.href);
-  let current, sequence = 0;
+  const source = share(async () => (await import('./stacks-edition-775b7b4eb2d2e4e5.js')).openEdition(reader,readText,store.archived));
+  const switcher = reader.querySelector('[data-switch-edition]');
+  const edition = reader.querySelector('[data-edition]');
+  let current, sequence = 0, global = false;
+  const focusGraph = attachGraph(reader.querySelector('[data-graph]'),{
+    navigate:tag => openEntry('graph',tag),
+    url:currentUrl,
+    changeView:value => {
+      global = value;
+      const next = new URL(location.href);
+      if (value) next.searchParams.set('view','global');
+      else next.searchParams.delete('view');
+      try { history.replaceState(history.state,'',next); }
+      catch { status.textContent = 'The address could not be updated.'; }
+    },
+  });
 
   function display(entry, available) {
     const {tag, kind, number, trail, html} = entry;
@@ -224,17 +304,24 @@ function enableReader(reader) {
     for (const [id, title] of trail) {
       if (crumbs.childNodes.length) crumbs.append(' · ');
       const link = document.createElement('a');
-      link.href = official + id;
+      link.href = available.has(id) ? currentUrl(id) : official + id;
       link.textContent = title;
       crumbs.append(link);
     }
-    // The importer allowlists the markup and validates every TeX-generated SVG.
-    content.innerHTML = html;
+    // The Git edition builds DOM directly. Only the allowlisted API archive
+    // and the checksum-verified API edition supply typeset HTML.
+    if (entry.revision) content.replaceChildren(entry.content);
+    else content.innerHTML = html;
+    switcher.hidden = !reader.dataset.text || (entry.revision && ['section','subsection','item','equation','chapter','part'].includes(kind));
+    switcher.textContent = entry.revision ? 'API edition' : 'Repository edition';
+    switcher.dataset.next = entry.revision ? 'api' : 'source';
     for (const a of content.querySelectorAll('a[href]')) {
       const target = a.href.startsWith(official) && a.href.slice(official.length);
       if (available.has(target)) a.href = currentUrl(target);
     }
     reader.querySelector('[data-original]').href = official + tag;
+    reader.querySelector('[data-warning]').hidden = !obsolete.has(tag);
+    reader.querySelector('[data-correction]').href = official + tag;
     const permalink = reader.querySelector('[data-permalink]');
     permalink.href = currentUrl(tag);
     permalink.textContent = 'Tag ' + tag + ' · Permalink';
@@ -252,67 +339,116 @@ function enableReader(reader) {
 
   async function openEntry(mode, destination) {
     const request = ++sequence;
-    const param = new URL(location.href).searchParams.get('tag');
-    const navigates = mode === 'random' || mode === 'link';
+    const params = new URL(location.href).searchParams;
+    const param = params.get('tag');
+    const navigates = mode === 'random' || mode === 'link' || mode === 'graph';
+    global = !navigates && params.get('view') === 'global';
     let tag = mode === 'random' ? undefined : destination ?? param?.toUpperCase();
-    const section = reader.querySelector('section');
-    if (!navigates && tag !== undefined && tag !== (current ?? '015I')) section.hidden = true;
-    status.textContent = 'Loading entry…';
-    try {
-      const {files, live, available, tags} = await store.catalogue();
-      if (request !== sequence) return;
-      if (live) reader.querySelector('[data-edition]').textContent = available.size.toLocaleString('en-US') +
-        ' readable entries · Official index checked ' + live.checked + (live.saved ? ' · Saved index' : '');
-      tag ??= draw(tags, current);
-      const historical = live && !live.active.has(tag) && (files.has(tag) || live.historical.has(tag));
-      if (!available.has(tag) && !historical) {
-        section.hidden = true;
-        status.textContent = live?.active.has(tag) ? 'This entry is in the official index and is awaiting typesetting.' : 'This tag is outside the reader collection. Choose a random entry or browse the tag index.';
-        officialLink(tag);
-        return;
+    function address() {
+      if (!tagPattern.test(tag)) return;
+      const url = currentUrl(tag,global);
+      if (url.search === location.search) return;
+      try {
+        if (navigates) history.pushState(null, '', url);
+        else history.replaceState(history.state, '', url);
+      } catch {
+        status.append(' The address could not be updated.');
       }
-      const entry = await store.passage(tag, () => request === sequence);
-      if (request !== sequence) return;
-      const failed = live?.ready.has(tag) && !entry.checked;
-      display(entry, available);
-      reader.querySelector('[data-passage-edition]').textContent = historical ?
-        'Historical entry · No longer listed as a formal entry in the official index · ' +
-        (entry.checked ? 'Last checked ' + entry.checked : 'Archived November 2025') : entry.checked ? 'Official text checked ' + entry.checked :
-        'Archived November 2025' + (failed || !live ? ' · Updated edition unavailable' : '');
-      section.hidden = false;
-      status.textContent = '';
-      if (param !== tag) {
-        const url = currentUrl(tag);
+    }
+    const switching = mode === 'api' || mode === 'source';
+    if (!switching) section.hidden = true;
+    if (tag && !switching) focusGraph(tag,global,false,false);
+    status.textContent = 'Loading entry…';
+    const wanted = () => request === sequence;
+    function choose(tags) {
+      if (tag === undefined) {
+        tag = draw(tags,current);
+        focusGraph(tag,global,false,mode === 'random');
+      }
+    }
+    try {
+      let entry, available, description, headline;
+      if (reader.dataset.text && mode !== 'api') {
         try {
-          if (navigates) history.pushState(null, '', url);
-          else history.replaceState(history.state, '', url);
-        } catch {
-          status.textContent = 'The entry loaded, but the address could not be updated.';
+          const book = await source();
+          if (!wanted()) return;
+          choose(book.tags);
+          if (book.available.has(tag)) {
+            entry = await book.passage(tag,wanted);
+            if (!wanted()) return;
+            available = book.available;
+            headline = available.size.toLocaleString('en-US') + ' tags · Git edition ' + entry.revision.slice(0,12);
+            description = 'Repository text · ' + entry.revision.slice(0,12) + ' · References use stable tags';
+          }
+        } catch (error) {
+          if (mode === 'source') throw error;
+          // The separate API and archive are still usable during an outage.
         }
       }
+      if (!wanted()) return;
+      if (!entry) {
+        const api = await store.catalogue();
+        if (!wanted()) return;
+        const {files,live,tags} = api;
+        available = api.available;
+        choose(tags);
+        const historical = live && !live.active.has(tag) && (files.has(tag) || live.historical.has(tag));
+        if (!available.has(tag) && !historical) {
+          if (!switching) {
+            current = tag;
+            document.title = (tagPattern.test(tag) ? 'Tag ' + tag + ' — ' : '') + 'Stacks Project — Lynlyn24';
+          }
+          status.textContent = live?.active.has(tag) ? 'This entry is awaiting typesetting.' :
+            switching ? 'The other edition is unavailable for this tag.' : 'No local passage is available for this tag.';
+          officialLink(tag);
+          address();
+          return;
+        }
+        entry = await store.passage(tag,wanted);
+        if (!wanted()) return;
+        const failed = live?.ready.has(tag) && !entry.checked;
+        headline = live ? available.size.toLocaleString('en-US') + ' API and archive entries · Official index checked ' +
+          live.checked + (live.saved ? ' · Saved index' : '') : 'Archive · November 2025';
+        description = (historical ? 'Historical entry · Removed from the active API index · ' : '') +
+          (entry.checked ? 'Official text checked ' + entry.checked : 'Archived November 2025' +
+            (failed || !live ? ' · Updated API edition unavailable' : ''));
+        if (mode !== 'api') description += ' · Repository edition unavailable';
+      }
+      display(entry,available);
+      reader.querySelector('[data-passage-edition]').textContent = description;
+      edition.textContent = headline;
+      section.hidden = false;
+      status.textContent = '';
+      address();
+      focusGraph(tag,global,true,false);
       if (mode === 'random') heading.focus({preventScroll:true});
       if (mode === 'link') heading.focus();
     } catch {
       if (request !== sequence) return;
       status.textContent = 'The entry could not load. Reload to retry, or choose another entry.';
       officialLink(tag);
-      if (param !== null && !navigates) section.hidden = true;
+      if (!switching) section.hidden = true;
+      address();
     }
   }
   button.hidden = false;
   button.addEventListener('click', () => openEntry('random'));
+  switcher.addEventListener('click',() => openEntry(switcher.dataset.next,current));
   // Keep a pinned edition and its in-memory group while following a reference.
   // Modified clicks and external destinations retain native link behaviour.
-  content.addEventListener('click', event => {
+  section.addEventListener('click', event => {
     if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const link = event.target.closest('a[href]');
-    if (!link || link.target || link.hasAttribute('download')) return;
+    if (!link || link.target || link.hasAttribute('download') || link.hasAttribute('data-permalink')) return;
     const tag = new URL(link.href).searchParams.get('tag');
     if (!tagPattern.test(tag) || link.href !== currentUrl(tag).href) return;
     event.preventDefault();
     openEntry('link', tag);
   });
-  addEventListener('popstate', () => openEntry('history'));
+  addEventListener('popstate', () => {
+    const p = new URLSearchParams(location.search);
+    if (p.get('tag') !== current || (p.get('view') === 'global') !== global) openEntry('history');
+  });
   openEntry('initial');
 }
 
